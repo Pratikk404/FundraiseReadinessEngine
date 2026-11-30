@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 public class ComplianceService {
 
     private final RulesEngine rulesEngine;
-    private final CompanyRepository companyRepository;
+    private final CompanyService companyService;
     private final EquityEventRepository equityEventRepository;
     private final EsopGrantRepository esopGrantRepository;
     private final ShareClassRepository shareClassRepository;
@@ -36,11 +36,10 @@ public class ComplianceService {
      * Clears existing findings and generates fresh ones.
      */
     @Transactional
-    public Map<String, Object> runComplianceCheck(UUID companyId) {
+    public Map<String, Object> runComplianceCheck(UUID companyId, User user) {
         log.info("Running compliance check for company: {}", companyId);
 
-        Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new IllegalArgumentException("Company not found: " + companyId));
+        Company company = companyService.requireAccess(companyId, user);
 
         // Build context
         List<EquityEvent> equityEvents = equityEventRepository.findByCompanyIdOrderByEventDateAsc(companyId);
@@ -112,7 +111,9 @@ public class ComplianceService {
     /**
      * Get findings for a company
      */
-    public List<FindingDto> getFindings(UUID companyId, String category) {
+    public List<FindingDto> getFindings(UUID companyId, String category, User user) {
+        companyService.requireAccess(companyId, user);
+
         List<Finding> findings;
         if (category != null && !category.isEmpty()) {
             findings = findingRepository.findByCompanyIdAndCategory(companyId, category);
@@ -123,11 +124,18 @@ public class ComplianceService {
     }
 
     /**
-     * Get latest readiness scores for a company
+     * Get the latest readiness score for each category.
+     * Scores are ordered newest first, so the first row seen per category is the latest.
      */
-    public List<ReadinessScoreDto> getScores(UUID companyId) {
-        return readinessScoreRepository.findByCompanyIdOrderByComputedAtDesc(companyId).stream()
-                .limit(5) // Latest 5 per category
+    public List<ReadinessScoreDto> getScores(UUID companyId, User user) {
+        companyService.requireAccess(companyId, user);
+
+        Map<String, ReadinessScore> latestByCategory = new LinkedHashMap<>();
+        for (ReadinessScore score : readinessScoreRepository.findByCompanyIdOrderByComputedAtDesc(companyId)) {
+            latestByCategory.putIfAbsent(score.getCategory(), score);
+        }
+
+        return latestByCategory.values().stream()
                 .map(s -> ReadinessScoreDto.builder()
                         .category(s.getCategory())
                         .score(s.getScore())
@@ -140,7 +148,9 @@ public class ComplianceService {
      * Get score history for before/after tracking.
      * Returns scores grouped by check run (timestamp).
      */
-    public List<Map<String, Object>> getScoreHistory(UUID companyId) {
+    public List<Map<String, Object>> getScoreHistory(UUID companyId, User user) {
+        companyService.requireAccess(companyId, user);
+
         List<ReadinessScore> allScores = readinessScoreRepository.findByCompanyIdOrderByComputedAtDesc(companyId);
 
         // Group by computation timestamp (rounded to second)
@@ -179,9 +189,10 @@ public class ComplianceService {
      * Mark a finding as resolved
      */
     @Transactional
-    public void resolveFinding(Long findingId) {
+    public void resolveFinding(Long findingId, User user) {
         Finding finding = findingRepository.findById(findingId)
                 .orElseThrow(() -> new IllegalArgumentException("Finding not found: " + findingId));
+        companyService.requireAccess(finding.getCompany().getId(), user);
         finding.setResolved(true);
         findingRepository.save(finding);
     }

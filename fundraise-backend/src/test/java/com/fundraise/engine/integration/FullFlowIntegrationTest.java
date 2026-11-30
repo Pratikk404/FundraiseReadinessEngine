@@ -56,6 +56,10 @@ class FullFlowIntegrationTest {
     private static UUID companyId;
     private static String authToken;
 
+    private User founder() {
+        return userRepository.findByEmail("pratik@test.com").orElseThrow();
+    }
+
     @Test
     @Order(1)
     @DisplayName("Register a new user")
@@ -117,7 +121,7 @@ class FullFlowIntegrationTest {
     void runComplianceCheck() {
         assertNotNull(companyId, "Company must be created first");
 
-        Map<String, Object> result = complianceService.runComplianceCheck(companyId);
+        Map<String, Object> result = complianceService.runComplianceCheck(companyId, founder());
 
         assertNotNull(result);
         assertEquals(companyId, result.get("companyId"));
@@ -131,7 +135,7 @@ class FullFlowIntegrationTest {
     void getFindings() {
         assertNotNull(companyId);
 
-        var findings = complianceService.getFindings(companyId, null);
+        var findings = complianceService.getFindings(companyId, null, founder());
 
         assertFalse(findings.isEmpty(), "Should have findings");
         // The company has NOT_RECOGNIZED DPIIT status, so DPIIT rule should fire
@@ -145,7 +149,7 @@ class FullFlowIntegrationTest {
     void getScores() {
         assertNotNull(companyId);
 
-        var scores = complianceService.getScores(companyId);
+        var scores = complianceService.getScores(companyId, founder());
 
         assertFalse(scores.isEmpty(), "Should have scores");
         assertTrue(scores.stream().anyMatch(s ->
@@ -158,7 +162,7 @@ class FullFlowIntegrationTest {
     void getScoreHistory() {
         assertNotNull(companyId);
 
-        var history = complianceService.getScoreHistory(companyId);
+        var history = complianceService.getScoreHistory(companyId, founder());
 
         assertFalse(history.isEmpty(), "Should have score history");
         assertNotNull(history.get(0).get("overallScore"));
@@ -171,7 +175,7 @@ class FullFlowIntegrationTest {
     void generateGapReport() {
         assertNotNull(companyId);
 
-        Map<String, Object> report = gapReportService.generateGapReport(companyId);
+        Map<String, Object> report = gapReportService.generateGapReport(companyId, founder());
 
         assertNotNull(report);
         assertEquals(companyId, report.get("companyId"));
@@ -187,7 +191,7 @@ class FullFlowIntegrationTest {
     void exportPdfReport() {
         assertNotNull(companyId);
 
-        String html = pdfExportService.generateReport(companyId);
+        String html = pdfExportService.generateReport(companyId, founder());
 
         assertNotNull(html);
         assertTrue(html.contains("<!DOCTYPE html>"), "Should be valid HTML");
@@ -202,15 +206,15 @@ class FullFlowIntegrationTest {
         assertNotNull(companyId);
 
         // Get findings
-        var findings = complianceService.getFindings(companyId, null);
+        var findings = complianceService.getFindings(companyId, null, founder());
         assertFalse(findings.isEmpty());
 
         // Resolve first finding
         Long findingId = findings.get(0).getId();
-        complianceService.resolveFinding(findingId);
+        complianceService.resolveFinding(findingId, founder());
 
         // Verify it's resolved
-        var updatedFindings = complianceService.getFindings(companyId, null);
+        var updatedFindings = complianceService.getFindings(companyId, null, founder());
         assertTrue(updatedFindings.stream().anyMatch(f ->
                 f.getId().equals(findingId) && f.isResolved()));
     }

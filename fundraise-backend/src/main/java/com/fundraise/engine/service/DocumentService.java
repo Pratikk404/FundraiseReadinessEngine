@@ -1,11 +1,12 @@
 package com.fundraise.engine.service;
 
 import com.fundraise.engine.config.AppConfig;
+import com.fundraise.engine.dto.DocumentDto;
 import com.fundraise.engine.entity.Company;
 import com.fundraise.engine.entity.Document;
 import com.fundraise.engine.entity.EquityEvent;
 import com.fundraise.engine.entity.ShareClass;
-import com.fundraise.engine.repository.CompanyRepository;
+import com.fundraise.engine.entity.User;
 import com.fundraise.engine.repository.DocumentRepository;
 import com.fundraise.engine.repository.EquityEventRepository;
 import com.fundraise.engine.repository.ShareClassRepository;
@@ -30,7 +31,7 @@ import java.util.UUID;
 public class DocumentService {
 
     private final DocumentRepository documentRepository;
-    private final CompanyRepository companyRepository;
+    private final CompanyService companyService;
     private final EquityEventRepository equityEventRepository;
     private final ShareClassRepository shareClassRepository;
     private final CapTableParser capTableParser;
@@ -41,9 +42,8 @@ public class DocumentService {
      * Saves the file to disk, creates a Document entity, and triggers parsing for cap tables.
      */
     @Transactional
-    public Document uploadDocument(UUID companyId, MultipartFile file, Document.DocumentType type) {
-        Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new IllegalArgumentException("Company not found: " + companyId));
+    public Document uploadDocument(UUID companyId, MultipartFile file, Document.DocumentType type, User user) {
+        Company company = companyService.requireAccess(companyId, user);
 
         // Validate file
         validateFile(file, type);
@@ -83,16 +83,21 @@ public class DocumentService {
     /**
      * Get all documents for a company
      */
-    public List<Document> getDocumentsByCompany(UUID companyId) {
-        return documentRepository.findByCompanyId(companyId);
+    public List<DocumentDto> getDocumentsByCompany(UUID companyId, User user) {
+        companyService.requireAccess(companyId, user);
+        return documentRepository.findByCompanyId(companyId).stream()
+                .map(DocumentDto::fromEntity)
+                .toList();
     }
 
     /**
-     * Get document by ID
+     * Get document by ID, enforcing ownership of the parent company.
      */
-    public Document getDocumentById(UUID documentId) {
-        return documentRepository.findById(documentId)
+    public DocumentDto getDocumentById(UUID documentId, User user) {
+        Document document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new IllegalArgumentException("Document not found: " + documentId));
+        companyService.requireAccess(document.getCompany().getId(), user);
+        return DocumentDto.fromEntity(document);
     }
 
     /**
