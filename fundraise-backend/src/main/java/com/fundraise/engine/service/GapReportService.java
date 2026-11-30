@@ -3,7 +3,7 @@ package com.fundraise.engine.service;
 import com.fundraise.engine.dto.FindingDto;
 import com.fundraise.engine.entity.Company;
 import com.fundraise.engine.entity.Finding;
-import com.fundraise.engine.repository.CompanyRepository;
+import com.fundraise.engine.entity.User;
 import com.fundraise.engine.repository.FindingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 public class GapReportService {
 
     private final FindingRepository findingRepository;
-    private final CompanyRepository companyRepository;
+    private final CompanyService companyService;
 
     @Value("${app.llm.api-key:}")
     private String apiKey;
@@ -42,9 +42,8 @@ public class GapReportService {
     /**
      * Generate a gap report for a company
      */
-    public Map<String, Object> generateGapReport(UUID companyId) {
-        Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new IllegalArgumentException("Company not found: " + companyId));
+    public Map<String, Object> generateGapReport(UUID companyId, User user) {
+        Company company = companyService.requireAccess(companyId, user);
 
         List<Finding> findings = findingRepository.findByCompanyId(companyId);
 

@@ -2,7 +2,7 @@ package com.fundraise.engine.service;
 
 import com.fundraise.engine.entity.Company;
 import com.fundraise.engine.entity.Finding;
-import com.fundraise.engine.repository.CompanyRepository;
+import com.fundraise.engine.entity.User;
 import com.fundraise.engine.repository.FindingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,15 +23,14 @@ import java.util.stream.Collectors;
 @Slf4j
 public class PdfExportService {
 
-    private final CompanyRepository companyRepository;
+    private final CompanyService companyService;
     private final FindingRepository findingRepository;
 
     /**
      * Generate HTML report that can be printed to PDF
      */
-    public String generateReport(UUID companyId) {
-        Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new IllegalArgumentException("Company not found: " + companyId));
+    public String generateReport(UUID companyId, User user) {
+        Company company = companyService.requireAccess(companyId, user);
 
         List<Finding> findings = findingRepository.findByCompanyId(companyId);
         List<Finding> unresolved = findings.stream()

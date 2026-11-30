@@ -18,6 +18,13 @@ public class JwtUtil {
     public JwtUtil(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-ms}") long expirationMs) {
+        if (secret == null || secret.isBlank()
+                || secret.length() < 32
+                || secret.toLowerCase().startsWith("change-me")) {
+            throw new IllegalStateException(
+                    "app.jwt.secret must be a unique value of at least 32 characters; "
+                            + "set the JWT_SECRET environment variable before starting");
+        }
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expirationMs = expirationMs;
     }

@@ -1,11 +1,14 @@
 package com.fundraise.engine.controller;
 
+import com.fundraise.engine.dto.CompanyDetailDto;
 import com.fundraise.engine.dto.CompanyDto;
+import com.fundraise.engine.dto.CompanyRequest;
 import com.fundraise.engine.entity.Company;
 import com.fundraise.engine.entity.User;
 import com.fundraise.engine.service.CompanyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,7 +21,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/companies")
 @RequiredArgsConstructor
-@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
 @Tag(name = "Companies", description = "Manage startups and their compliance profiles")
 public class CompanyController {
 
@@ -31,36 +33,43 @@ public class CompanyController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get company details", description = "Get full details of a specific company including documents and findings.")
-    public ResponseEntity<Company> getCompany(@PathVariable UUID id) {
-        return ResponseEntity.ok(companyService.getCompanyById(id));
+    @Operation(summary = "Get company details", description = "Get full details of a specific company including documents.")
+    public ResponseEntity<CompanyDetailDto> getCompany(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(companyService.getCompanyDetail(id, user));
     }
 
     @PostMapping
     @Operation(summary = "Create company", description = "Register a new startup company profile.")
-    public ResponseEntity<Company> createCompany(
-            @RequestBody Company company,
+    public ResponseEntity<CompanyDetailDto> createCompany(
+            @Valid @RequestBody CompanyRequest request,
             @AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(companyService.createCompany(company, user));
+        Company company = companyService.createCompany(request, user);
+        return ResponseEntity.ok(companyService.getCompanyDetail(company.getId(), user));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Update company", description = "Update company details (name, DPIIT status, etc).")
-    public ResponseEntity<Company> updateCompany(
+    public ResponseEntity<CompanyDetailDto> updateCompany(
             @PathVariable UUID id,
-            @RequestBody Company updates) {
-        return ResponseEntity.ok(companyService.updateCompany(id, updates));
+            @Valid @RequestBody CompanyRequest request,
+            @AuthenticationPrincipal User user) {
+        companyService.updateCompany(id, request, user);
+        return ResponseEntity.ok(companyService.getCompanyDetail(id, user));
     }
 
     @GetMapping("/{id}/status")
     @Operation(summary = "Company status summary", description = "Quick status overview: DPIIT status, document count, etc.")
-    public ResponseEntity<Map<String, Object>> getCompanyStatus(@PathVariable UUID id) {
-        Company company = companyService.getCompanyById(id);
+    public ResponseEntity<Map<String, Object>> getCompanyStatus(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal User user) {
+        Company company = companyService.requireAccess(id, user);
         return ResponseEntity.ok(Map.of(
                 "id", company.getId(),
                 "name", company.getName(),
                 "dpiitStatus", company.getDpiitStatus(),
-                "hasIncorporationDocs", !company.getDocuments().isEmpty()
+                "hasIncorporationDocs", companyService.hasDocuments(id, user)
         ));
     }
 }
