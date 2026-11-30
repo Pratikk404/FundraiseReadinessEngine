@@ -3,8 +3,10 @@ package com.fundraise.engine.service;
 import com.fundraise.engine.dto.FindingDto;
 import com.fundraise.engine.entity.Company;
 import com.fundraise.engine.entity.Finding;
+import com.fundraise.engine.entity.ReadinessScore;
 import com.fundraise.engine.entity.User;
 import com.fundraise.engine.repository.FindingRepository;
+import com.fundraise.engine.repository.ReadinessScoreRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +30,7 @@ import java.util.stream.Collectors;
 public class GapReportService {
 
     private final FindingRepository findingRepository;
+    private final ReadinessScoreRepository readinessScoreRepository;
     private final CompanyService companyService;
 
     @Value("${app.llm.api-key:}")
@@ -46,11 +49,16 @@ public class GapReportService {
         Company company = companyService.requireAccess(companyId, user);
 
         List<Finding> findings = findingRepository.findByCompanyId(companyId);
+        List<ReadinessScore> scores = readinessScoreRepository
+                .findByCompanyIdOrderByComputedAtDesc(companyId);
+        boolean hasRun = !scores.isEmpty();
 
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("companyId", companyId);
         report.put("companyName", company.getName());
         report.put("generatedAt", LocalDateTime.now());
+        report.put("hasRun", hasRun);
+        report.put("lastCheckedAt", hasRun ? scores.get(0).getComputedAt() : null);
         report.put("totalFindings", findings.size());
 
         // Severity summary
@@ -88,7 +96,11 @@ public class GapReportService {
         report.put("priorityActions", priorityActions);
 
         // Generate narrative
-        String narrative = generateNarrative(company, findings);
+        String narrative = hasRun
+                ? generateNarrative(company, findings)
+                : "# Compliance Gap Report\n\n**Company:** " + company.getName()
+                        + "\n\n## Not checked yet\n\n"
+                        + "Run a compliance check on this company to generate findings and a readiness score.";
         report.put("narrative", narrative);
 
         // Overall readiness
@@ -100,7 +112,9 @@ public class GapReportService {
                 .count();
 
         String readiness;
-        if (criticalCount == 0 && warningCount == 0) {
+        if (!hasRun) {
+            readiness = "NOT_CHECKED";
+        } else if (criticalCount == 0 && warningCount == 0) {
             readiness = "READY";
         } else if (criticalCount == 0) {
             readiness = "NEAR_READY";

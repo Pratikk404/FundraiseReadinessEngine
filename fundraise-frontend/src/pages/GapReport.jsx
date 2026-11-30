@@ -39,6 +39,7 @@ export default function GapReport() {
     READY: { bg: 'bg-green-500/10', text: 'text-green-400', border: 'border-green-500/20', label: '✅ Ready for Fundraise', gradient: 'from-green-500 to-emerald-500' },
     NEAR_READY: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20', label: '⚠️ Near Ready', gradient: 'from-amber-500 to-yellow-500' },
     NOT_READY: { bg: 'bg-red-500/10', text: 'text-red-400', border: 'border-red-500/20', label: '❌ Not Ready', gradient: 'from-red-500 to-rose-500' },
+    NOT_CHECKED: { bg: 'bg-gray-500/10', text: 'text-gray-500', border: 'border-gray-400/20', label: '⏳ Not checked yet', gradient: 'from-gray-500 to-slate-500' },
   }
 
   const severityConfig = {
@@ -305,11 +306,48 @@ export default function GapReport() {
           className="glass-card p-6 mt-8"
         >
           <h2 className="text-lg font-semibold text-gray-900 mb-4">📝 Detailed Analysis</h2>
-          <div className="prose prose-sm max-w-none whitespace-pre-wrap text-gray-600 leading-relaxed">
-            {report.narrative}
-          </div>
+          <Narrative text={report.narrative} />
         </motion.div>
       )}
+    </div>
+  )
+}
+
+function renderInline(text) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? <strong key={i} className="font-semibold text-gray-800">{part.slice(2, -2)}</strong>
+      : <span key={i}>{part}</span>
+  )
+}
+
+function Narrative({ text }) {
+  if (!text) return null
+
+  return (
+    <div className="space-y-2 text-sm text-gray-600 leading-relaxed">
+      {text.split('\n').map((line, i) => {
+        const trimmed = line.trim()
+        if (!trimmed) return null
+        if (trimmed.startsWith('### ')) {
+          return <h4 key={i} className="text-sm font-semibold text-gray-900 pt-2">{renderInline(trimmed.slice(4))}</h4>
+        }
+        if (trimmed.startsWith('## ')) {
+          return <h3 key={i} className="text-base font-semibold text-gray-900 pt-3">{renderInline(trimmed.slice(3))}</h3>
+        }
+        if (trimmed.startsWith('# ')) {
+          return <h3 key={i} className="text-base font-semibold text-gray-900">{renderInline(trimmed.slice(2))}</h3>
+        }
+        if (trimmed.startsWith('- ')) {
+          return (
+            <p key={i} className="flex gap-2">
+              <span className="text-gray-300">•</span>
+              <span>{renderInline(trimmed.slice(2))}</span>
+            </p>
+          )
+        }
+        return <p key={i}>{renderInline(trimmed)}</p>
+      })}
     </div>
   )
 }

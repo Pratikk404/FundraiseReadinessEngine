@@ -50,10 +50,14 @@ public class DocumentService {
 
         // Save file to disk
         String filename = generateFilename(companyId, file.getOriginalFilename());
-        Path uploadDir = Paths.get(appConfig.getUploadDir());
+        Path uploadDir = Paths.get(appConfig.getUploadDir()).toAbsolutePath().normalize();
         try {
-            Files.createDirectories(uploadDir);
-            Path filePath = uploadDir.resolve(filename);
+            Path filePath = uploadDir.resolve(filename).normalize();
+            if (!filePath.startsWith(uploadDir)) {
+                throw new IllegalArgumentException("Invalid upload path");
+            }
+            // The filename includes a company subdirectory, so create the full parent chain.
+            Files.createDirectories(filePath.getParent());
             file.transferTo(filePath.toFile());
 
             // Create document entity

@@ -334,7 +334,9 @@ The frontend uses Vite and reads API base URL from the proxy config. No addition
 - [x] **Phase 7:** Email verification, password reset, profile settings, Stripe pricing
 - [x] **Phase 8:** Fix-it guidance system (per-finding step-by-step fix instructions, effort levels, related cases)
 - [x] **Phase 8.5:** Security hardening — ownership checks, DTO-only responses, admin role guard, prod-safe seeding and JWT validation
-- [ ] **Phase 9:** Deploy to Railway (backend) + Vercel (frontend) — blocked on database migrations and an upload-path fix
+- [ ] **Phase 9:** Deploy to Railway (backend) + Vercel (frontend) — blocked on database migrations and production database URL handling
+
+Document uploads now write to an absolute `app.upload.dir/<companyId>/` path, and the dashboard distinguishes “Not checked yet” from a genuinely clean company.
 
 See `PRODUCT_ROADMAP.md` for the full build plan.
 

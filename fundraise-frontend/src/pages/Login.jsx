@@ -30,7 +30,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center px-4"
+    <div className="min-h-screen relative flex items-center justify-center px-4 overflow-hidden"
          style={{ background: 'var(--gradient-hero)' }}>
       {/* Floating orbs */}
       <div className="orb orb-1" />
@@ -58,7 +58,7 @@ export default function Login() {
         </div>
 
         {/* Glass Card */}
-        <div className="glass rounded-2xl p-8">
+        <div className="rounded-2xl p-8 bg-white/10 border border-white/15 backdrop-blur-xl shadow-2xl">
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <motion.div
@@ -137,11 +137,13 @@ export default function Login() {
             </p>
           </div>
 
-          <div className="mt-4 p-3 bg-white/5 rounded-xl border border-white/10">
-            <p className="text-xs text-white/30 text-center">
-              Demo: <strong className="text-white/50">pratik@test.com</strong> / <strong className="text-white/50">test123</strong>
-            </p>
-          </div>
+          {import.meta.env.DEV && (
+            <div className="mt-4 p-3 bg-white/5 rounded-xl border border-white/10">
+              <p className="text-xs text-white/30 text-center">
+                Demo: <strong className="text-white/50">pratik@test.com</strong> / <strong className="text-white/50">test123</strong>
+              </p>
+            </div>
+          )}
         </div>
       </motion.div>
     </div>

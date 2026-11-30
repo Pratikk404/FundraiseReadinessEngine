@@ -81,7 +81,7 @@ export default function Upload() {
   return (
     <div>
       <div className="flex items-center gap-4 mb-8">
-        <Link to="/" className="text-gray-400 hover:text-gray-600">← Back</Link>
+        <Link to="/app" className="text-gray-400 hover:text-gray-600">← Back</Link>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Upload Documents</h1>
           <p className="text-sm text-gray-500">Upload cap tables and compliance documents</p>

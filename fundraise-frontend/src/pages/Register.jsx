@@ -32,7 +32,7 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center px-4"
+    <div className="min-h-screen relative flex items-center justify-center px-4 overflow-hidden"
          style={{ background: 'var(--gradient-hero)' }}>
       <div className="orb orb-1" />
       <div className="orb orb-2" />
@@ -64,7 +64,7 @@ export default function Register() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="glass rounded-2xl p-8 text-center"
+              className="rounded-2xl p-8 text-center bg-white/10 border border-white/15 backdrop-blur-xl shadow-2xl"
             >
               <motion.div
                 initial={{ scale: 0 }}
@@ -92,7 +92,7 @@ export default function Register() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="glass rounded-2xl p-8"
+              className="rounded-2xl p-8 bg-white/10 border border-white/15 backdrop-blur-xl shadow-2xl"
             >
               <form onSubmit={handleSubmit} className="space-y-5">
                 {error && (

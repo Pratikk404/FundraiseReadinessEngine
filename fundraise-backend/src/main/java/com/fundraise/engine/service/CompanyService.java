@@ -5,9 +5,11 @@ import com.fundraise.engine.dto.CompanyDto;
 import com.fundraise.engine.dto.CompanyRequest;
 import com.fundraise.engine.dto.DocumentDto;
 import com.fundraise.engine.entity.Company;
+import com.fundraise.engine.entity.ReadinessScore;
 import com.fundraise.engine.entity.User;
 import com.fundraise.engine.repository.CompanyRepository;
 import com.fundraise.engine.repository.FindingRepository;
+import com.fundraise.engine.repository.ReadinessScoreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final FindingRepository findingRepository;
+    private final ReadinessScoreRepository readinessScoreRepository;
 
     public List<CompanyDto> getCompaniesByUser(User user) {
         return companyRepository.findByOwner(user).stream()
@@ -32,7 +35,10 @@ public class CompanyService {
                     int warning = (int) findingRepository.findByCompanyId(company.getId()).stream()
                             .filter(f -> f.getSeverity() == com.fundraise.engine.entity.Finding.Severity.WARNING && !f.isResolved())
                             .count();
-                    return CompanyDto.fromEntity(company, critical, warning);
+                    List<ReadinessScore> scores = readinessScoreRepository
+                            .findByCompanyIdOrderByComputedAtDesc(company.getId());
+                    return CompanyDto.fromEntity(company, critical, warning,
+                            scores.isEmpty() ? null : scores.get(0).getComputedAt());
                 })
                 .toList();
     }

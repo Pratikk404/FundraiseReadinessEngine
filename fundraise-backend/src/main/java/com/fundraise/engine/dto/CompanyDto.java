@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Data
@@ -20,8 +21,10 @@ public class CompanyDto {
     private int totalFindings;
     private int criticalFindings;
     private int warningFindings;
+    private LocalDateTime lastCheckedAt;
 
-    public static CompanyDto fromEntity(Company company, int critical, int warning) {
+    public static CompanyDto fromEntity(Company company, int critical, int warning,
+                                        LocalDateTime lastCheckedAt) {
         return CompanyDto.builder()
                 .id(company.getId())
                 .name(company.getName())
@@ -31,6 +34,7 @@ public class CompanyDto {
                 .totalFindings(critical + warning)
                 .criticalFindings(critical)
                 .warningFindings(warning)
+                .lastCheckedAt(lastCheckedAt)
                 .build();
     }
 }

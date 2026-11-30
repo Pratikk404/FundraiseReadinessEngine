@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { companyAPI, complianceAPI } from '../lib/api'
 import ScoreChart from '../components/ScoreChart'
 import { SkeletonDashboard } from '../components/ui/Skeleton'
-import { Plus, Play, FileText, Upload, AlertTriangle, CheckCircle2, XCircle, ChevronRight } from 'lucide-react'
+import { Plus, Play, FileText, Upload, AlertTriangle, CheckCircle2, XCircle, ChevronRight, Clock } from 'lucide-react'
 
 export default function Dashboard() {
   const queryClient = useQueryClient()
@@ -114,20 +114,28 @@ export default function Dashboard() {
             )}
 
             <div className="flex gap-2 mb-4">
-              {company.criticalFindings > 0 && (
-                <span className="text-xs px-2 py-1 rounded-lg bg-red-50 text-red-600 font-medium flex items-center gap-1">
-                  <XCircle className="w-3 h-3" /> {company.criticalFindings} critical
+              {!company.lastCheckedAt ? (
+                <span className="text-xs px-2 py-1 rounded-lg bg-gray-100 text-gray-500 font-medium flex items-center gap-1">
+                  <Clock className="w-3 h-3" /> Not checked yet
                 </span>
-              )}
-              {company.warningFindings > 0 && (
-                <span className="text-xs px-2 py-1 rounded-lg bg-amber-50 text-amber-600 font-medium flex items-center gap-1">
-                  <AlertTriangle className="w-3 h-3" /> {company.warningFindings} warnings
-                </span>
-              )}
-              {company.criticalFindings === 0 && company.warningFindings === 0 && (
-                <span className="text-xs px-2 py-1 rounded-lg bg-green-50 text-green-600 font-medium flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> All clear
-                </span>
+              ) : (
+                <>
+                  {company.criticalFindings > 0 && (
+                    <span className="text-xs px-2 py-1 rounded-lg bg-red-50 text-red-600 font-medium flex items-center gap-1">
+                      <XCircle className="w-3 h-3" /> {company.criticalFindings} critical
+                    </span>
+                  )}
+                  {company.warningFindings > 0 && (
+                    <span className="text-xs px-2 py-1 rounded-lg bg-amber-50 text-amber-600 font-medium flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" /> {company.warningFindings} warnings
+                    </span>
+                  )}
+                  {company.criticalFindings === 0 && company.warningFindings === 0 && (
+                    <span className="text-xs px-2 py-1 rounded-lg bg-green-50 text-green-600 font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" /> All clear
+                    </span>
+                  )}
+                </>
               )}
             </div>
 

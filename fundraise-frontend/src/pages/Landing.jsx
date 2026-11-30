@@ -37,7 +37,7 @@ export default function Landing() {
                  style={{ background: 'var(--gradient-primary)' }}>
               <span className="text-white font-bold text-sm">FR</span>
             </div>
-            <span className="text-lg font-bold text-gray-900">
+            <span className="hidden sm:inline text-lg font-bold text-gray-900">
               Fundraise<span className="text-indigo-600">Ready</span>
             </span>
           </Link>
