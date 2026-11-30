@@ -1,18 +1,18 @@
 {
   "name": "fundraise-worker",
   "version": "1.0.0",
-  "description": "",
+  "description": "Background document processing worker for FundraiseReadinessEngine",
   "main": "src/worker.js",
   "type": "module",
   "scripts": {
     "start": "node src/worker.js",
     "health": "node src/health.js",
-    "dev": "node --watch src/worker.js"
+    "dev": "node --watch src/worker.js",
+    "check": "node --check src/worker.js && node --check src/health.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "bullmq": "^6.3.4",
     "dotenv": "^17.4.2",

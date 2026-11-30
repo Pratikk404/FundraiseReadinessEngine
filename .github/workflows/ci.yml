@@ -52,7 +52,7 @@ jobs:
 
       - name: Lint
         working-directory: fundraise-frontend
-        run: npm run lint || true
+        run: npm run lint
 
       - name: Build
         working-directory: fundraise-frontend
@@ -75,3 +75,7 @@ jobs:
       - name: Install dependencies
         working-directory: fundraise-worker
         run: npm ci
+
+      - name: Syntax check
+        working-directory: fundraise-worker
+        run: npm run check

@@ -1,19 +1,23 @@
 import { Worker } from 'bullmq';
-import { MongoDB } from 'mongodb';
+import { MongoClient } from 'mongodb';
+import IORedis from 'ioredis';
 import { readFile } from 'fs/promises';
-import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+import { PDFParse } from 'pdf-parse';
 
 const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 const MONGO_URL = process.env.MONGO_URL || 'mongodb://fundraise:fundraise123@localhost:27017/fundraise_docs?authSource=admin';
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8080';
+const WORKER_TOKEN = process.env.WORKER_TOKEN || '';
+
+const MONGO_DB = process.env.MONGO_DB || 'fundraise_docs';
 
 let mongoDb;
 
 // Connect to MongoDB
 async function connectMongo() {
-  const client = new MongoDB(MONGO_URL);
+  const client = new MongoClient(MONGO_URL);
   await client.connect();
-  mongoDb = client.db('fundraise_docs');
+  mongoDb = client.db(MONGO_DB);
   console.log('Connected to MongoDB');
   return client;
 }
@@ -34,8 +38,13 @@ async function processDocument(job) {
       extractionMethod = 'backend';
     } else if (storageUrl.endsWith('.pdf')) {
       const pdfBuffer = await readFile(storageUrl);
-      const pdfData = await pdfParse(pdfBuffer);
-      rawText = pdfData.text;
+      const parser = new PDFParse({ data: pdfBuffer });
+      try {
+        const result = await parser.getText();
+        rawText = result.text;
+      } finally {
+        await parser.destroy();
+      }
       extractionMethod = 'pdf-parse';
     }
 
@@ -47,7 +56,7 @@ async function processDocument(job) {
       ocrMetadata: {
         engine: extractionMethod,
         confidence: extractionMethod === 'pdf-parse' ? 0.9 : 1.0,
-        processingTime: `${Date.now() - job.timestamp}ms`
+        processingTime: `${Date.now() - (job.timestamp ?? Date.now())}ms`
       },
       createdAt: new Date()
     });
@@ -65,11 +74,22 @@ async function processDocument(job) {
       createdAt: new Date()
     });
 
-    // Notify backend that processing is complete
-    await fetch(`${BACKEND_URL}/api/compliance/check/${companyId}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
+    // Notify backend that processing is complete.
+    // The compliance endpoint requires authentication, so a service token is required.
+    if (WORKER_TOKEN) {
+      const response = await fetch(`${BACKEND_URL}/api/compliance/check/${companyId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${WORKER_TOKEN}`
+        }
+      });
+      if (!response.ok) {
+        console.warn(`Backend callback returned ${response.status} for company ${companyId}`);
+      }
+    } else {
+      console.warn('WORKER_TOKEN is not set; skipping backend compliance callback');
+    }
 
     console.log(`Document ${documentId} processed successfully`);
     return { status: 'completed', documentId };
@@ -86,7 +106,7 @@ function extractEntities(text, documentType) {
 
   if (documentType === 'BOARD_RESOLUTION') {
     // Extract date patterns
-    const dateMatch = text.match(/(?:dated|on|date)[:\s]*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/i);
+    const dateMatch = text.match(/(?:dated|on|date)[:\s]*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})/i);
     if (dateMatch) entities.date = dateMatch[1];
 
     // Extract resolution references
@@ -107,8 +127,10 @@ function extractEntities(text, documentType) {
 async function startWorker() {
   const mongoClient = await connectMongo();
 
+  const connection = new IORedis(REDIS_URL, { maxRetriesPerRequest: null });
+
   const worker = new Worker('document-processing', processDocument, {
-    connection: { url: REDIS_URL },
+    connection,
     concurrency: 2,
     limiter: {
       max: 10,
@@ -136,9 +158,13 @@ async function startWorker() {
   process.on('SIGTERM', async () => {
     console.log('Shutting down worker...');
     await worker.close();
+    await connection.quit();
     await mongoClient.close();
     process.exit(0);
   });
 }
 
-startWorker().catch(console.error);
+startWorker().catch((err) => {
+  console.error('Worker failed to start:', err);
+  process.exit(1);
+});
