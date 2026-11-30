@@ -22,7 +22,7 @@ A document-driven compliance diagnostic for early-stage Indian startups. Founder
 
 Existing fundraise-readiness tools are self-report questionnaires — founders answer questions about themselves and receive a score based on their own word. Cap-table platforms (Carta, Qapita) manage ownership records but don't verify compliance.
 
-This tool does the opposite: it ingests real documents and checks them against the regulatory patterns that kill deals in Indian startup diligence — dilution math that doesn't sum to 100%, missing DPIIT recognition, informal ESOP promises, FEMA red flags, inconsistent share classes.
+This tool does the opposite: it ingests real documents and checks them against the regulatory patterns that kill deals in Indian startup diligence — dilution math that doesn't sum to 100%, missing DPIIT recognition, informal ESOP promises, inconsistent share classes, and unaligned valuations.
 
 ## What It Checks
 
@@ -58,7 +58,7 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
 ## Tech Stack
 
 - **Backend:** Java 17 + Spring Boot 4.0.1 + Spring Security + Spring Data JPA
-- **Frontend:** React 18 + Vite 8 + Tailwind CSS 4 + React Query
+- **Frontend:** React 19 + Vite 8 + Tailwind CSS 4 + React Query
 - **Worker:** Node.js 20 + Express + BullMQ + pdf-parse
 - **Database:** PostgreSQL 16 (structured) + MongoDB 7 (unstructured)
 - **Queue:** Redis 7 (BullMQ backing)
@@ -71,6 +71,10 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
 - **Testing:** JUnit 5 (49 tests), Mockito
 
 ## Getting Started
+
+### Toolchain note
+
+Use JDK 17–25 for the backend. Lombok 1.18.42 does not yet support JDK 26/27, and the build fails with `ExceptionInInitializerError` on those versions.
 
 ### Option 1: Run Locally (H2 — No Docker)
 
@@ -132,16 +136,17 @@ docker-compose up -d
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
 | `GET` | `/api/companies` | ✅ | List user's companies |
-| `GET` | `/api/companies/:id` | ✅ | Get company details |
+| `GET` | `/api/companies/:id` | ✅ owner | Get company details |
 | `POST` | `/api/companies` | ✅ | Create new company |
-| `PUT` | `/api/companies/:id` | ✅ | Update company |
+| `PUT` | `/api/companies/:id` | ✅ owner | Update company |
+| `GET` | `/api/companies/:id/status` | ✅ owner | Status summary |
 
 ### Documents
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
-| `POST` | `/api/documents/upload/:companyId` | ✅ | Upload document (multipart) |
-| `GET` | `/api/documents/company/:companyId` | ✅ | List company documents |
-| `GET` | `/api/documents/:id` | ✅ | Get document details |
+| `POST` | `/api/documents/upload/:companyId` | ✅ owner | Upload document (multipart) |
+| `GET` | `/api/documents/company/:companyId` | ✅ owner | List company documents |
+| `GET` | `/api/documents/:id` | ✅ owner | Get document details |
 
 ### Compliance
 | Method | Endpoint | Auth | Description |
@@ -165,7 +170,7 @@ docker-compose up -d
 ### Admin
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
-| `GET` | `/api/admin/stats` | ✅ | System stats (users, companies, findings) |
+| `GET` | `/api/admin/stats` | ✅ admin | System stats (users, companies, findings) |
 
 ### API Documentation
 | Method | Endpoint | Auth | Description |
@@ -224,6 +229,16 @@ The app auto-seeds 5 synthetic companies on first run:
 | Upload | `/app/upload/:companyId` | Drag-and-drop document upload |
 | Gap Report | `/app/report/:companyId` | Severity breakdown, priority actions, PDF export |
 | Settings | `/app/settings` | Profile editing, password change, plan display |
+| Not Found | any unknown route | 404 page with links back to public pages |
+
+Public pages ship with per-route titles, meta descriptions, canonical URLs, Open Graph tags, `FAQPage` structured data on Pricing, `BreadcrumbList` data in the app shell, plus `robots.txt` and `sitemap.xml` in `public/`.
+
+## Security Model
+
+- Every company-scoped endpoint resolves the company and checks `company.owner == authenticated user`; `ADMIN` users may access any company. Unauthorized access returns `403`.
+- Responses use DTOs. `User.password`, `verificationToken`, `resetToken`, and `resetTokenExpiry` are also `@JsonIgnore`d as defense in depth.
+- `/api/admin/**` requires `ROLE_ADMIN`. CORS is configured once in `SecurityConfig` (no per-controller `@CrossOrigin`).
+- `SeedData` is disabled under the `prod` profile, and startup fails if `JWT_SECRET` is missing, shorter than 32 characters, or still a `change-me` placeholder.
 
 ## Project Structure
 
@@ -249,15 +264,15 @@ FundraiseReadinessEngine/
 │       │   ├── security/           # JWT filter + util
 │       │   └── service/            # Business logic (Auth, Profile, Company, Compliance, Document, Email, Admin, GapReport, PdfExport, Stripe)
 │       │       └── parser/         # CSV/XLSX parser
-│       └── test/                   # 49 tests (unit + E2E)
+│       └── test/                   # 55 tests (unit + E2E + authorization)
 │
 ├── fundraise-frontend/             # React dashboard
 │   ├── Dockerfile
 │   ├── nginx.conf
 │   └── src/
-│       ├── components/             # Layout, ScoreChart
+│       ├── components/             # Layout, ScoreChart, Seo
 │       ├── hooks/                  # useAuth
-│       ├── lib/                    # API client (auth, profile, company, compliance, stripe)
+│       ├── lib/                    # API client, SEO route metadata, FAQ content
 │       └── pages/                  # Landing, Login, Register, VerifyEmail, ForgotPassword, ResetPassword, Dashboard, Upload, GapReport, Settings, Pricing
 │
 └── fundraise-worker/               # Node.js document processor
@@ -276,7 +291,7 @@ FundraiseReadinessEngine/
 | `DATABASE_URL` | PostgreSQL connection string | `jdbc:postgresql://localhost:5432/fundraise_db` |
 | `DB_USERNAME` | PostgreSQL username | `fundraise` |
 | `DB_PASSWORD` | PostgreSQL password | `fundraise123` |
-| `JWT_SECRET` | Secret key for JWT signing | — |
+| `JWT_SECRET` | **Required.** Unique JWT signing secret, at least 32 characters. Startup fails without it. | — |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated allowed origins | `https://fundraise-frontend.vercel.app` |
 | `APP_FRONTEND_URL` | Frontend URL for email links | `http://localhost:5173` |
 | `STRIPE_SECRET_KEY` | Stripe API secret key | — |
@@ -289,9 +304,23 @@ FundraiseReadinessEngine/
 | `MAIL_USERNAME` | SMTP username | — |
 | `MAIL_PASSWORD` | SMTP password | — |
 
+### Worker
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `REDIS_URL` | Redis connection string | `redis://localhost:6379` |
+| `MONGO_URL` | MongoDB connection string | `mongodb://fundraise:fundraise123@localhost:27017/...` |
+| `MONGO_DB` | MongoDB database name | `fundraise_docs` |
+| `BACKEND_URL` | Spring Boot base URL | `http://localhost:8080` |
+| `WORKER_TOKEN` | JWT used for the backend compliance callback. Must belong to a company owner or an ADMIN. Leave empty to skip the callback. | — |
+
 ### Frontend
 
-The frontend uses Vite and reads API base URL from the proxy config. No additional env vars needed for local development.
+The frontend uses Vite and reads API base URL from the proxy config. No additional env vars are needed for local development.
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `VITE_SITE_URL` | Absolute site origin used for canonical URLs | `https://fundraise-frontend.vercel.app` |
 
 ## Roadmap
 
@@ -304,7 +333,8 @@ The frontend uses Vite and reads API base URL from the proxy config. No addition
 - [x] **Phase 6:** Swagger/OpenAPI docs, email notifications, admin dashboard
 - [x] **Phase 7:** Email verification, password reset, profile settings, Stripe pricing
 - [x] **Phase 8:** Fix-it guidance system (per-finding step-by-step fix instructions, effort levels, related cases)
-- [ ] **Phase 9:** Deploy to Railway (backend) + Vercel (frontend)
+- [x] **Phase 8.5:** Security hardening — ownership checks, DTO-only responses, admin role guard, prod-safe seeding and JWT validation
+- [ ] **Phase 9:** Deploy to Railway (backend) + Vercel (frontend) — blocked on database migrations and an upload-path fix
 
 See `PRODUCT_ROADMAP.md` for the full build plan.
 

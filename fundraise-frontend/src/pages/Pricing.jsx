@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
 import { stripeAPI } from '../lib/api'
+import { faqs } from '../lib/faqs'
 import { CheckCircle2, ArrowRight, Zap } from 'lucide-react'
 
 export default function Pricing() {
@@ -25,13 +26,6 @@ export default function Pricing() {
     { name: 'Free', price: '₹0', period: '', desc: 'Perfect for getting started', features: ['1 company', 'Basic compliance checks', 'Readiness score', 'Email notifications'], current: user?.plan === 'FREE', highlighted: false },
     { name: 'Pro', price: '₹999', period: '/mo', desc: 'For serious founders', features: ['Unlimited companies', 'Full compliance checks', 'PDF gap reports', 'Fix-it guidance', 'Score history', 'Priority support'], current: user?.plan === 'PRO', highlighted: true, planKey: 'pro' },
     { name: 'Advisor', price: '₹4,999', period: '/mo', desc: 'For advisory firms', features: ['Everything in Pro', 'Multiple client companies', 'Bulk analysis', 'White-label reports', 'Dedicated support', 'API access'], current: user?.plan === 'ADVISOR', highlighted: false, planKey: 'advisor' },
-  ]
-
-  const faqs = [
-    { q: 'Can I cancel anytime?', a: "Yes, cancel anytime from your settings. You'll keep access until the end of your billing period." },
-    { q: 'Is there a free trial for Pro?', a: 'Yes, Pro comes with a 14-day free trial. No credit card required to start.' },
-    { q: 'What payment methods do you accept?', a: 'We accept all major credit/debit cards, UPI, and net banking through Stripe.' },
-    { q: 'Do you offer refunds?', a: 'We offer a full refund within 7 days of any paid subscription charge.' },
   ]
 
   return (

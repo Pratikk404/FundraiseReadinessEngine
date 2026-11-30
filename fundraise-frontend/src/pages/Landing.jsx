@@ -94,7 +94,7 @@ export default function Landing() {
               className="text-lg sm:text-xl text-white/70 mb-10 max-w-2xl mx-auto leading-relaxed"
             >
               Upload your cap table and compliance documents. Get instant analysis against
-              DPIIT, FEMA, ESOP, and valuation rules that investors actually check.
+              DPIIT, ESOP, share structure, and valuation rules that investors actually check.
             </motion.p>
 
             <motion.div
@@ -332,7 +332,7 @@ export default function Landing() {
                 Ready to know your fundraise readiness?
               </h2>
               <p className="text-white/70 text-lg mb-8 max-w-xl mx-auto">
-                Join hundreds of Indian startups using automated compliance checks to prepare for fundraise.
+                Join founders using automated compliance checks to prepare for their next round.
               </p>
               <Link to="/register"
                 className="inline-flex items-center gap-2 px-8 py-4 bg-white text-indigo-700 rounded-xl font-semibold hover:bg-indigo-50 transition-all shadow-xl text-lg">
@@ -355,9 +355,15 @@ export default function Landing() {
             </div>
             <span className="font-semibold text-gray-900">FundraiseReady</span>
           </div>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-gray-500 mb-6">
             Document-driven compliance diagnostic for Indian startups
           </p>
+          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mb-6 text-sm">
+            <Link to="/pricing" className="text-gray-600 hover:text-indigo-600 transition-colors">Pricing</Link>
+            <a href="#how-it-works" className="text-gray-600 hover:text-indigo-600 transition-colors">How it works</a>
+            <Link to="/login" className="text-gray-600 hover:text-indigo-600 transition-colors">Log in</Link>
+            <Link to="/register" className="text-gray-600 hover:text-indigo-600 transition-colors">Create free account</Link>
+          </nav>
           <p className="text-xs text-gray-400 mt-4">
             © 2026 FundraiseReady. Built for DPIIT-registered startups.
           </p>
