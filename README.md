@@ -2,7 +2,7 @@
 
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.0-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-20-339933?style=for-the-badge&logo=node.js&logoColor=white)
@@ -68,7 +68,7 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
 - **Email:** Spring Mail (async notifications, verification, password reset)
 - **Build:** Maven (backend), npm (frontend + worker)
 - **DevOps:** Docker Compose, GitHub Actions CI, Railway (backend), Vercel (frontend)
-- **Testing:** JUnit 5 (49 tests), Mockito
+- **Testing:** JUnit 5 (56 tests), Mockito
 
 ## Getting Started
 
@@ -264,7 +264,7 @@ FundraiseReadinessEngine/
 │       │   ├── security/           # JWT filter + util
 │       │   └── service/            # Business logic (Auth, Profile, Company, Compliance, Document, Email, Admin, GapReport, PdfExport, Stripe)
 │       │       └── parser/         # CSV/XLSX parser
-│       └── test/                   # 55 tests (unit + E2E + authorization)
+│       └── test/                   # 56 tests (unit + E2E + authorization)
 │
 ├── fundraise-frontend/             # React dashboard
 │   ├── Dockerfile
@@ -325,7 +325,7 @@ The frontend uses Vite and reads API base URL from the proxy config. No addition
 ## Roadmap
 
 - [x] **Phase 0:** Backend scaffold, 5 rules, seed data, auth
-- [x] **Phase 1:** Unit tests (49 tests), document upload, CSV/XLSX cap table parser
+- [x] **Phase 1:** Unit tests, document upload, CSV/XLSX cap table parser
 - [x] **Phase 2:** React dashboard, gap report, PDF export, score history
 - [x] **Phase 3:** Node.js worker, Docker Compose full stack
 - [x] **Phase 4:** Landing page, marketing, CI/CD
@@ -334,6 +334,7 @@ The frontend uses Vite and reads API base URL from the proxy config. No addition
 - [x] **Phase 7:** Email verification, password reset, profile settings, Stripe pricing
 - [x] **Phase 8:** Fix-it guidance system (per-finding step-by-step fix instructions, effort levels, related cases)
 - [x] **Phase 8.5:** Security hardening — ownership checks, DTO-only responses, admin role guard, prod-safe seeding and JWT validation
+- [x] **Phase 8.6:** Reliability and SEO pass — latest-per-category score queries, repaired document worker, enforced CI checks, per-route metadata/sitemap/404 page, lazy-loaded routes, and empty-state fixes for upload/dashboard/report
 - [ ] **Phase 9:** Deploy to Railway (backend) + Vercel (frontend) — blocked on database migrations and production database URL handling
 
 Document uploads now write to an absolute `app.upload.dir/<companyId>/` path, and the dashboard distinguishes “Not checked yet” from a genuinely clean company.
