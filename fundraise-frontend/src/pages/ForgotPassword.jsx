@@ -31,9 +31,9 @@ export default function ForgotPassword() {
             <span className="text-white font-bold text-xl">FR</span>
           </div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
+        <h1 className="mt-6 text-center text-3xl font-bold text-gray-900">
           Reset your password
-        </h2>
+        </h1>
         <p className="mt-2 text-center text-sm text-gray-600">
           Enter your email and we'll send you a reset link.
         </p>

@@ -54,7 +54,7 @@ export default function ResetPassword() {
               <span className="text-white font-bold text-xl">FR</span>
             </div>
           </div>
-          <h2 className="mt-6 text-3xl font-bold text-gray-900">Invalid Link</h2>
+          <h1 className="mt-6 text-3xl font-bold text-gray-900">Invalid Link</h1>
           <p className="mt-2 text-sm text-gray-600">This password reset link is invalid.</p>
           <Link to="/forgot-password" className="mt-4 inline-block text-sm text-indigo-600 hover:text-indigo-500">
             Request a new reset link
@@ -72,9 +72,9 @@ export default function ResetPassword() {
             <span className="text-white font-bold text-xl">FR</span>
           </div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
+        <h1 className="mt-6 text-center text-3xl font-bold text-gray-900">
           Set new password
-        </h2>
+        </h1>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">

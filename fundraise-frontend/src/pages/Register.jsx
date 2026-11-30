@@ -53,7 +53,7 @@ export default function Register() {
               Fundraise<span className="text-indigo-400">Ready</span>
             </span>
           </Link>
-          <h2 className="text-2xl font-bold text-white">Create your account</h2>
+          <h1 className="text-2xl font-bold text-white">Create your account</h1>
           <p className="text-white/50 text-sm mt-1">Start checking your fundraise readiness</p>
         </div>
 

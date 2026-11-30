@@ -53,7 +53,7 @@ export default function Login() {
               Fundraise<span className="text-indigo-400">Ready</span>
             </span>
           </Link>
-          <h2 className="text-2xl font-bold text-white">Welcome back</h2>
+          <h1 className="text-2xl font-bold text-white">Welcome back</h1>
           <p className="text-white/50 text-sm mt-1">Sign in to your account</p>
         </div>
 

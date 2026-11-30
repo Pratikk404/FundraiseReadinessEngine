@@ -34,9 +34,9 @@ export default function VerifyEmail() {
             <span className="text-white font-bold text-xl">FR</span>
           </div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
+        <h1 className="mt-6 text-center text-3xl font-bold text-gray-900">
           Email Verification
-        </h2>
+        </h1>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
