@@ -141,6 +141,45 @@ class ValuationConsistencyRuleTest {
         }
 
         @Test
+        @DisplayName("No findings for a zero-priced ESOP pool")
+        void noFindingsForZeroPricedEsopPool() {
+            ComplianceContext context = ComplianceContext.builder()
+                    .company(testCompany)
+                    .equityEvents(List.of(
+                            EquityEvent.builder()
+                                    .company(testCompany)
+                                    .roundName("Pre-Seed")
+                                    .instrumentType(EquityEvent.InstrumentType.COMMON)
+                                    .sharesIssued(7_000_000L)
+                                    .pricePerShare(new BigDecimal("1.00"))
+                                    .eventDate(LocalDate.of(2023, 3, 1))
+                                    .build(),
+                            EquityEvent.builder()
+                                    .company(testCompany)
+                                    .roundName("ESOP Pool")
+                                    .instrumentType(EquityEvent.InstrumentType.ESOP_POOL)
+                                    .sharesIssued(1_000_000L)
+                                    .pricePerShare(BigDecimal.ZERO)
+                                    .eventDate(LocalDate.of(2023, 3, 1))
+                                    .build()
+                    ))
+                    .esopGrants(List.of())
+                    .shareClasses(List.of(
+                            ShareClass.builder()
+                                    .company(testCompany)
+                                    .className("Ordinary")
+                                    .totalShares(7_000_000L)
+                                    .build()
+                    ))
+                    .documents(List.of())
+                    .build();
+
+            List<Finding> findings = rule.evaluate(context);
+
+            assertTrue(findings.isEmpty(), "An ESOP pool reservation is not a priced round");
+        }
+
+        @Test
         @DisplayName("No findings when events have no price per share")
         void noFindingsWhenNoPrice() {
             ComplianceContext context = ComplianceContext.builder()

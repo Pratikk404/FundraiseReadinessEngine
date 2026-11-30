@@ -46,9 +46,11 @@ public class ValuationConsistencyRule implements ComplianceRule {
     public List<Finding> evaluate(ComplianceContext context) {
         List<Finding> findings = new ArrayList<>();
 
-        // Group events by round to check valuation consistency
+        // Group events by round to check valuation consistency.
+        // ESOP pools are reservations, not priced issuances, so a zero price is expected there.
         var eventsByRound = context.getEquityEvents().stream()
                 .filter(e -> e.getRoundName() != null && e.getPricePerShare() != null)
+                .filter(e -> e.getInstrumentType() != EquityEvent.InstrumentType.ESOP_POOL)
                 .collect(java.util.stream.Collectors.groupingBy(
                         EquityEvent::getRoundName));
 
