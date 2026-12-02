@@ -1,0 +1,4 @@
+Round,Instrument Type,Shares Issued,Price Per Share,Date,Share Class,Total Shares (Class)
+Pre-Seed,COMMON,7000000,1.00,2023-04-01,Ordinary,7000000
+Seed,PREFERRED_A,2000000,10.00,2024-01-15,Preferred_A,2000000
+ESOP Pool,ESOP_POOL,1000000,0.00,2024-01-15,ESOP Pool,1000000

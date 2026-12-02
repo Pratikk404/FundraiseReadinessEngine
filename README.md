@@ -76,7 +76,8 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
 - **Email:** Spring Mail (async notifications, verification, password reset)
 - **Build:** Maven (backend), npm (frontend + worker)
 - **DevOps:** Docker Compose, GitHub Actions CI, Railway (backend), Vercel (frontend)
-- **Testing:** JUnit 5 (82 tests), Mockito
+- **Testing:** JUnit 5 (84 tests), Mockito
+- **Migrations:** Flyway (PostgreSQL, `prod` profile only)
 
 ## Getting Started
 
@@ -121,6 +122,17 @@ docker-compose up -d
 | PostgreSQL | localhost:5432 |
 | MongoDB | localhost:27017 |
 | Redis | localhost:6339 |
+
+### Database Migrations
+
+Postgres schema is managed by Flyway and enabled only under the `prod` profile:
+
+- `V1__baseline.sql` creates every table the entities map to, including the cap-table provenance columns and `rule_coverage`.
+- `baseline-on-migrate` lets an existing pre-Flyway database adopt the baseline instead of failing.
+- Dev and tests keep H2 with `create-drop`; no Flyway migrations are written for H2.
+- Production runs `ddl-auto=validate`, so a migration that drifts from the entities fails at startup rather than at the first query.
+
+The baseline is written against the entity model and has **not** yet been applied to a live Postgres instance.
 
 ## API Endpoints
 
@@ -214,14 +226,30 @@ The app auto-seeds 5 synthetic companies on first run:
 
 | Company | Known Issue |
 |---------|-------------|
-| CleanTech Solutions | No issues (baseline) |
-| InnovateHub Technologies | Dilution sums to 94% |
+| CleanTech Solutions | No issues (baseline — complete provenance chain) |
+| InnovateHub Technologies | Dilution sums to 94%; non-resident Seed round with a PAS-3 filed 70 days late and no FC-GPR on record |
 | GreenEnergy India | Missing DPIIT recognition; no allotment provenance recorded (coverage gap) |
-| InnovateHub Technologies | Also has a non-resident round with a late PAS-3 and no FC-GPR on record |
 | EduLearn Platforms | 3 informal ESOP grants |
 | FinServ Solutions | Inconsistent share classes |
 
 **Test login:** `pratik@test.com` / `test123`
+
+## Extraction Accuracy
+
+The rules are only as good as the facts fed to them, so accuracy is measured instead of assumed. Two harnesses run inside `./mvnw test`, write a report to `target/`, and assert floors so a regression fails the build.
+
+| Harness | Fixtures | Measured |
+|---------|----------|----------|
+| `CapTableAccuracyTest` → `target/extraction-report.md` | 3 labelled cap tables (ISO dates, Indian digit grouping, messy real-world) | **54/56 fields (96.4%)** — round, shares and dates 7/7; instrument and price 6/7; share classes 10/10; 1 row of 8 skipped (12.5% abstention) |
+| `FemaOrderAccuracyTest` → `target/fema-order-report.md` | 5 FC-GPR delay cases | **5/5 agree with the answer key** — flagged as late exactly when the delay exceeds 30 days, and the delay quoted in the finding matches the computed one |
+
+The cap-table harness earned its keep on the first run: it showed that the documented `Total Shares (Class)` header matched no column alias, so share classes were silently dropped and the share-class rule had nothing to compare against. Both the CSV and XLSX paths now read it.
+
+Known weaknesses are reported rather than hidden: an unrecognised instrument name maps to `COMMON`, a blank price becomes 0, and a row with no share count is skipped (counted as abstention).
+
+The FEMA cases are **synthetic**, shaped like the tables in RBI compounding orders. No real orders were supplied, so 5/5 says the arithmetic and the threshold are right — not that the system has been validated on RBI documents. Add real orders to `src/test/resources/extraction/fema/orders.json` before quoting accuracy to anyone.
+
+Run only the harnesses with `./mvnw test -Dtest='CapTableAccuracyTest,FemaOrderAccuracyTest'`.
 
 ## Frontend Pages
 
@@ -344,9 +372,10 @@ The frontend uses Vite and reads API base URL from the proxy config. No addition
 - [x] **Phase 8:** Fix-it guidance system (per-finding step-by-step fix instructions, effort levels, related cases)
 - [x] **Phase 8.5:** Security hardening — ownership checks, DTO-only responses, admin role guard, prod-safe seeding and JWT validation
 - [x] **Phase 8.8:** Chain of title — per-allotment authority, money, filing and register dates with PAS-3/MGT-14 deadline checks; FEMA FC-GPR timing; ESOP promoter, vesting and scheme checks; new document types (PAS-3, MGT-14, FC-GPR, SH-6, valuation report, DPIIT certificate, ESOP scheme)
+- [x] **Phase 8.9:** Production migrations (Flyway baseline for Postgres) and measured extraction accuracy — field-level cap-table harness, FC-GPR delay harness, and fix-it guides for the two new rules
 - [x] **Phase 8.7:** Honest output — per-rule pass/fail/abstain outcomes, a persisted coverage section in the report and PDF, weighted category scoring, and corrected DPIIT (post-abolition), share-class, and valuation rules
 - [x] **Phase 8.6:** Reliability and SEO pass — latest-per-category score queries, repaired document worker, enforced CI checks, per-route metadata/sitemap/404 page, lazy-loaded routes, and empty-state fixes for upload/dashboard/report
-- [ ] **Phase 9:** Deploy to Railway (backend) + Vercel (frontend) — blocked on database migrations and production database URL handling
+- [ ] **Phase 9:** Deploy to Railway (backend) + Vercel (frontend) — migrations are in place; still needs the production database URL and a first live Postgres run
 
 Document uploads now write to an absolute `app.upload.dir/<companyId>/` path, and the dashboard distinguishes “Not checked yet” from a genuinely clean company.
 

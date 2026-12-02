@@ -43,6 +43,16 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- Migrations. Enabled only under the prod profile; dev and test use H2 create-drop. -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
 		<!-- Security -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

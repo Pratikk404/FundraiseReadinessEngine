@@ -1,0 +1,10 @@
+{
+  "note": "Synthetic cases covering the FC-GPR delay arithmetic. Replace with real RBI compounding orders before quoting accuracy figures; the point of the harness is that the answer key (statedDelayDays) is independent of the rule.",
+  "cases": [
+    { "ref": "on-time", "allotment": "2024-01-10", "reporting": "2024-02-05", "statedDelayDays": 26 },
+    { "ref": "exactly-30", "allotment": "2024-01-10", "reporting": "2024-02-09", "statedDelayDays": 30 },
+    { "ref": "one-day-late", "allotment": "2024-01-10", "reporting": "2024-02-10", "statedDelayDays": 31 },
+    { "ref": "long-delay", "allotment": "2023-04-01", "reporting": "2024-06-01", "statedDelayDays": 427 },
+    { "ref": "fifteen-years", "allotment": "2009-01-01", "reporting": "2024-01-01", "statedDelayDays": 5478 }
+  ]
+}

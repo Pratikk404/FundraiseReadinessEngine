@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "clean-iso-dates",
+      "file": "simple.csv",
+      "events": [
+        { "round": "Pre-Seed", "instrument": "COMMON", "shares": 7000000, "price": 1.00, "date": "2023-04-01", "board": null, "pas3": null, "nonResident": null },
+        { "round": "Seed", "instrument": "PREFERRED_A", "shares": 2000000, "price": 10.00, "date": "2024-01-15", "board": null, "pas3": null, "nonResident": null },
+        { "round": "ESOP Pool", "instrument": "ESOP_POOL", "shares": 1000000, "price": 0.00, "date": "2024-01-15", "board": null, "pas3": null, "nonResident": null }
+      ],
+      "classes": [
+        { "name": "Ordinary", "shares": 7000000 },
+        { "name": "Preferred_A", "shares": 2000000 },
+        { "name": "ESOP Pool", "shares": 1000000 }
+      ]
+    },
+    {
+      "name": "indian-digit-grouping",
+      "file": "indian-grouping.csv",
+      "events": [
+        { "round": "Pre-Seed", "instrument": "COMMON", "shares": 500000, "price": 1.00, "date": "2023-04-01", "board": null, "pas3": null, "nonResident": false },
+        { "round": "Seed", "instrument": "PREFERRED_A", "shares": 200000, "price": 25.50, "date": "2024-01-15", "board": null, "pas3": null, "nonResident": true }
+      ],
+      "classes": [
+        { "name": "Ordinary", "shares": 500000 },
+        { "name": "Preferred_A", "shares": 200000 }
+      ]
+    },
+    {
+      "name": "messy-real-world",
+      "file": "messy.csv",
+      "events": [
+        { "round": "Angel", "instrument": "PREFERRED_A", "shares": 100000, "price": 50.00, "date": "2024-03-05", "board": "2024-02-20", "pas3": "2024-03-25", "nonResident": null },
+        { "round": "Mystery", "instrument": null, "shares": 250000, "price": null, "date": "2024-02-01", "board": null, "pas3": null, "nonResident": null }
+      ],
+      "classes": []
+    }
+  ]
+}

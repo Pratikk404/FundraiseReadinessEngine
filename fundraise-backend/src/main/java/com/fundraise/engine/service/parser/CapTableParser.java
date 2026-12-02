@@ -19,6 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -59,7 +60,9 @@ public class CapTableParser {
         List<EquityEvent> events = new ArrayList<>();
         List<ShareClass> shareClasses = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
-        Map<String, ShareClass> shareClassMap = new HashMap<>();
+        // Insertion order keeps the parsed classes in the order the file lists them, so repeat runs and
+        // reports are comparable.
+        Map<String, ShareClass> shareClassMap = new LinkedHashMap<>();
         int totalRows = 0;
 
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(filePath)))) {
@@ -85,7 +88,9 @@ public class CapTableParser {
 
                     // Extract share class if present
                     String className = getColumnValue(values, headerIndex, "Share Class");
-                    String totalSharesStr = getColumnValue(values, headerIndex, "Total Shares", "Shares (Class)", "Class Shares");
+                    // "Total Shares (Class)" is the header this parser documents, so it has to match here.
+                    String totalSharesStr = getColumnValue(values, headerIndex,
+                            "Total Shares (Class)", "Total Shares", "Shares (Class)", "Class Shares");
                     if (className != null && totalSharesStr != null) {
                         shareClassMap.computeIfAbsent(className, name ->
                                 ShareClass.builder()
@@ -123,7 +128,7 @@ public class CapTableParser {
         List<EquityEvent> events = new ArrayList<>();
         List<ShareClass> shareClasses = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
-        Map<String, ShareClass> shareClassMap = new HashMap<>();
+        Map<String, ShareClass> shareClassMap = new LinkedHashMap<>();
         int totalRows = 0;
 
         try (InputStream is = Files.newInputStream(filePath);
@@ -160,7 +165,8 @@ public class CapTableParser {
 
                     // Extract share class
                     String className = getCellFromHeader(row, headerIndex, "Share Class");
-                    String totalSharesStr = getCellFromHeader(row, headerIndex, "Total Shares", "Shares (Class)", "Class Shares");
+                    String totalSharesStr = getCellFromHeader(row, headerIndex,
+                            "Total Shares (Class)", "Total Shares", "Shares (Class)", "Class Shares");
                     if (className != null && totalSharesStr != null) {
                         shareClassMap.computeIfAbsent(className, name ->
                                 ShareClass.builder()

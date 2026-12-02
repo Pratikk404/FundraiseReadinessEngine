@@ -307,6 +307,8 @@ public class GapReportService {
         return switch (ruleId) {
             case "DILUTION_SUM_100" -> "Reconcile your cap table so total equity sums to exactly 100%";
             case "DPIIT_RECOGNITION" -> "Confirm DPIIT status and check pre-April-2024 rounds for exemption evidence";
+            case "ALLOTMENT_PROVENANCE" -> "Complete the allotment paper trail: resolutions, funds received, PAS-3, MGT-14 and register entry";
+            case "FEMA_FCGPR" -> "File the FC-GPR on the RBI FIRMS portal within 30 days of allotment for every non-resident subscription";
             case "ESOP_CONSISTENCY" -> "Formalize all ESOP promises with board resolutions and update the cap table";
             case "SHARE_CLASS_CONSISTENCY" -> "Align share classes between incorporation docs and cap table";
             case "VALUATION_CONSISTENCY" -> "Verify price per share matches declared round valuation";

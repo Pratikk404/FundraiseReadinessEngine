@@ -26,7 +26,7 @@ public class FindingGuideService {
             return;
         }
 
-        log.info("Seeding finding guides for 5 compliance rules...");
+        log.info("Seeding finding guides for 7 compliance rules...");
 
         findingGuideRepository.saveAll(List.of(
             FindingGuide.builder()
@@ -113,6 +113,47 @@ public class FindingGuideService {
                 .build(),
 
             FindingGuide.builder()
+                .ruleId("ALLOTMENT_PROVENANCE")
+                .whyItMatters("Every share issue needs a paper trail: board authority, a special resolution where required, money credited before the shares were allotted, PAS-3 within 15 days for a private placement, MGT-14 within 30 days, and an entry in the register of members. Diligence teams and the MCA look here first, and a late PAS-3 attracts per-day penalties that keep accruing until it is filed.")
+                .howToFix(List.of(
+                    "For each round, pull the board resolution, the special resolution (if any), the bank credit for the consideration, the PAS-3, the MGT-14 and the register of members entry",
+                    "Record the real dates in the cap table provenance columns — board resolution, funds received, PAS-3, MGT-14, register entry",
+                    "If PAS-3 was filed late, file it now on the MCA V3 portal with the additional fee; the delay is already a contravention and does not cure itself",
+                    "If MGT-14 is missing, file it with the additional fee too",
+                    "Never backdate a resolution. If authority is missing, pass a fresh resolution ratifying the allotment and attach the original papers",
+                    "Check that funds were credited before allotment — allotting first and receiving later is itself a private-placement contravention",
+                    "Re-run the compliance check to confirm the chain is complete"
+                ))
+                .whatGoodLooksLike("Every allotment has a board resolution, a special resolution where required, the money credited before the shares were allotted, PAS-3 within 15 days, MGT-14 within 30 days and a matching register of members entry — each with a real date.")
+                .effortLevel(FindingGuide.EffortLevel.MODERATE)
+                .estimatedTime("2-3 weeks")
+                .needsAdvisor(true)
+                .relatedCases(List.of(
+                    "InnovateHub Technologies filed PAS-3 for its Seed allotment 70 days late — the company secretary filed it with the additional fee and recorded the real dates"
+                ))
+                .build(),
+
+            FindingGuide.builder()
+                .ruleId("FEMA_FCGPR")
+                .whyItMatters("When a non-resident subscribes to shares, the company must report the issue on Form FC-GPR through the RBI FIRMS portal within 30 days of allotment. Missing the window is a FEMA contravention: late reporting attracts the Late Submission Fee, and an unreported issue can hold up later inward remittances. It is regularisable, but it does not go away on its own.")
+                .howToFix(List.of(
+                    "Confirm the investor's residency at the time of allotment — FC-GPR applies only to non-resident subscribers",
+                    "Check the FIRMS portal for an FC-GPR filed against that allotment before treating it as missing",
+                    "If it was not filed, file it now with the Late Submission Fee computed from the delay; the portal calculates the fee",
+                    "Attach the FIRC/KYC, the board resolution, the valuation report and the shareholding pattern to the filing",
+                    "If the delay is long or the fee is disputed, take advisor advice on whether compounding is needed",
+                    "Record the filing date against the round so later checks see it"
+                ))
+                .whatGoodLooksLike("Every non-resident subscription has an FC-GPR acknowledgement from FIRMS dated within 30 days of allotment, with the FIRC, valuation report and shareholding pattern attached.")
+                .effortLevel(FindingGuide.EffortLevel.NEEDS_ADVISOR)
+                .estimatedTime("2-4 weeks")
+                .needsAdvisor(true)
+                .relatedCases(List.of(
+                    "InnovateHub Technologies issued Seed shares to a non-resident with no FC-GPR on record — the 30-day window had closed before anyone checked"
+                ))
+                .build(),
+
+            FindingGuide.builder()
                 .ruleId("VALUATION_CONSISTENCY")
                 .whyItMatters("If the price per share in your cap table doesn't match the declared round valuation, investors will assume either the math is wrong or there's hidden dilution. This kills trust in the cap table and can delay or derail a fundraise.")
                 .howToFix(List.of(
@@ -133,7 +174,7 @@ public class FindingGuideService {
                 .build()
         ));
 
-        log.info("Seeded 5 finding guides successfully");
+        log.info("Seeded " + findingGuideRepository.count() + " finding guides successfully");
     }
 
     public Optional<FindingGuideDto> getGuideForRule(String ruleId) {
