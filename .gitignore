@@ -38,3 +38,8 @@ uploads/
 *.db
 *.mv.db
 *.trace.db
+
+# Agent tooling and design-run scratch
+.agents/
+.hallmark/
+skills-lock.json

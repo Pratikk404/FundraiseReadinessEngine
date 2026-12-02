@@ -1,4 +1,11 @@
 @import "tailwindcss";
+/* Coral design tokens (landing route). Imported here so Tailwind emits them once. */
+@import "./tokens.css";
+
+html,
+body {
+  overflow-x: clip;
+}
 
 /* ============================================
    DESIGN SYSTEM — FundraiseReady

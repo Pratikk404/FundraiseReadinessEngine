@@ -1,4 +1,10 @@
-# Fundraise Readiness Engine
+<div align="center">
+
+# 📊 Fundraise Readiness Engine
+
+**Score your startup's fundraise readiness before an investor does.**
+
+Upload a cap table and get the gaps: dilution, DPIIT, allotment provenance, ESOP, share classes, valuation and FEMA.
 
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.0-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
@@ -13,28 +19,37 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 ![Swagger](https://img.shields.io/badge/Swagger-OpenAPI-85EA2D?style=for-the-badge&logo=swagger&logoColor=white)
 ![Stripe](https://img.shields.io/badge/Stripe-Payments-635BFF?style=for-the-badge&logo=stripe&logoColor=white)
+![Rules](https://img.shields.io/badge/rules-7-8B5CF6?style=for-the-badge&logo=checkmarx&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-84_passing-2EA043?style=for-the-badge&logo=githubactions&logoColor=white)
+![Migrations](https://img.shields.io/badge/Flyway-Postgres-CB3837?style=for-the-badge&logo=flyway&logoColor=white)
+
+</div>
 
 ---
 
 A document-driven compliance diagnostic for early-stage Indian startups. Founders upload actual legal and financial documents (cap table, incorporation cert, board resolutions, financial statements), and the system parses, cross-validates, and scores them against a rules engine that encodes the specific failure patterns investors flag during diligence.
 
-## Why This Exists
+<img src="screenshots/landing-fold-1280.png" alt="FundraiseReady landing page: a sample gap report lying on a desk, stamped Not ready" width="100%" />
+
+> The landing page runs on Hallmark's **Coral** theme — warm paper, letterpress controls, and the gap report itself as the hero object. The screens behind it keep the app's own system. Rebuild in that system with `npx skills add nutlope/hallmark`.
+
+## 🧭 Why This Exists
 
 Existing fundraise-readiness tools are self-report questionnaires — founders answer questions about themselves and receive a score based on their own word. Cap-table platforms (Carta, Qapita) manage ownership records but don't verify compliance.
 
 This tool does the opposite: it ingests real documents and checks them against the regulatory patterns that kill deals in Indian startup diligence — dilution math that doesn't sum to 100%, missing DPIIT recognition, informal ESOP promises, inconsistent share classes, and unaligned valuations.
 
-## What It Checks
+## ✅ What It Checks
 
 | Rule | What It Catches |
 |------|----------------|
-| **Dilution Sum** | Total equity across all events doesn't sum to 100% |
-| **Startup Status & DPIIT** | Startup window expired or recognition missing — lost s.140/ESOP reliefs, plus possible angel tax exposure on rounds priced before 1 April 2024 |
-| **Allotment Provenance** | An allotment with no board authority, no receipt of funds, a late PAS-3 or MGT-14, or a filing dated out of order |
-| **ESOP Consistency** | Informal grants, pool overflow, promoter/>10% grants without DPIIT cover, vesting under a year |
-| **Share Class Consistency** | A class declared but never issued, or shares issued under a class the documents never authorised |
-| **Valuation Consistency** | A priced round with a zero or negative price, or implausibly small consideration |
-| **FEMA (FC-GPR)** | Shares issued to a non-resident without an on-time FC-GPR filing |
+| 📊 **Dilution Sum** | Total equity across all events doesn't sum to 100% |
+| 🏛️ **Startup Status & DPIIT** | Startup window expired or recognition missing — lost s.140/ESOP reliefs, plus possible angel tax exposure on rounds priced before 1 April 2024 |
+| 📜 **Allotment Provenance** | An allotment with no board authority, no receipt of funds, a late PAS-3 or MGT-14, or a filing dated out of order |
+| 👥 **ESOP Consistency** | Informal grants, pool overflow, promoter/>10% grants without DPIIT cover, vesting under a year |
+| 🧩 **Share Class Consistency** | A class declared but never issued, or shares issued under a class the documents never authorised |
+| 💰 **Valuation Consistency** | A priced round with a zero or negative price, or implausibly small consideration |
+| 🛂 **FEMA (FC-GPR)** | Shares issued to a non-resident without an on-time FC-GPR filing |
 
 `Dilution Sum` and `Allotment Provenance` share the cap table category; FEMA carries its own.
 
@@ -44,7 +59,7 @@ Every run also reports its **coverage**: which rules ran, and which could not ch
 
 Each finding comes with **fix-it guidance**: why it matters, step-by-step fix instructions, what good looks like, effort level (quick fix / moderate / needs advisor), and related cases from other companies.
 
-## Architecture
+## 🏗️ Architecture
 
 ```
 ┌─────────────┐     ┌──────────────┐     ┌──────────────┐
@@ -63,7 +78,7 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
                                          └────────────┘
 ```
 
-## Tech Stack
+## 🧰 Tech Stack
 
 - **Backend:** Java 17 + Spring Boot 4.0.1 + Spring Security + Spring Data JPA
 - **Frontend:** React 19 + Vite 8 + Tailwind CSS 4 + React Query
@@ -79,13 +94,13 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
 - **Testing:** JUnit 5 (84 tests), Mockito
 - **Migrations:** Flyway (PostgreSQL, `prod` profile only)
 
-## Getting Started
+## 🚀 Getting Started
 
-### Toolchain note
+### ⚙️ Toolchain note
 
 Use JDK 17–25 for the backend. Lombok 1.18.42 does not yet support JDK 26/27, and the build fails with `ExceptionInInitializerError` on those versions.
 
-### Option 1: Run Locally (H2 — No Docker)
+### 💻 Option 1: Run Locally (H2 — No Docker)
 
 ```bash
 git clone https://github.com/Pratikk404/FundraiseReadinessEngine.git
@@ -105,7 +120,7 @@ npm install && npm run dev
 - Swagger: `http://localhost:8080/swagger-ui.html`
 - Test login: `pratik@test.com` / `test123`
 
-### Option 2: Docker Compose (Full Stack)
+### 🐳 Option 2: Docker Compose (Full Stack)
 
 ```bash
 git clone https://github.com/Pratikk404/FundraiseReadinessEngine.git
@@ -123,7 +138,7 @@ docker-compose up -d
 | MongoDB | localhost:27017 |
 | Redis | localhost:6339 |
 
-### Database Migrations
+### 🗄️ Database Migrations
 
 Postgres schema is managed by Flyway and enabled only under the `prod` profile:
 
@@ -134,9 +149,9 @@ Postgres schema is managed by Flyway and enabled only under the `prod` profile:
 
 The baseline is written against the entity model and has **not** yet been applied to a live Postgres instance.
 
-## API Endpoints
+## 🔌 API Endpoints
 
-### Authentication
+### 🔑 Authentication
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
 | `POST` | `/api/auth/register` | — | Register new user (sends verification email) |
@@ -145,7 +160,7 @@ The baseline is written against the entity model and has **not** yet been applie
 | `POST` | `/api/auth/forgot-password` | — | Request password reset link |
 | `POST` | `/api/auth/reset-password` | — | Set new password with reset token |
 
-### Profile
+### 👤 Profile
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
 | `GET` | `/api/profile` | ✅ | Get current user's profile |
@@ -161,14 +176,14 @@ The baseline is written against the entity model and has **not** yet been applie
 | `PUT` | `/api/companies/:id` | ✅ owner | Update company |
 | `GET` | `/api/companies/:id/status` | ✅ owner | Status summary |
 
-### Documents
+### 📄 Documents
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
 | `POST` | `/api/documents/upload/:companyId` | ✅ owner | Upload document (multipart) |
 | `GET` | `/api/documents/company/:companyId` | ✅ owner | List company documents |
 | `GET` | `/api/documents/:id` | ✅ owner | Get document details |
 
-### Compliance
+### ⚖️ Compliance
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
 | `POST` | `/api/compliance/check/:companyId` | ✅ | Run full check — findings, scores, coverage, rule versions |
@@ -181,24 +196,24 @@ The baseline is written against the entity model and has **not** yet been applie
 | `GET` | `/api/compliance/guides` | ✅ | All fix-it guides |
 | `GET` | `/api/compliance/guides/:ruleId` | ✅ | Fix guide for a specific rule |
 
-### Stripe / Payments
+### 💳 Stripe / Payments
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
 | `POST` | `/api/stripe/checkout` | ✅ | Create Stripe checkout session |
 | `POST` | `/api/stripe/webhook` | — | Handle Stripe webhook events |
 
-### Admin
+### 🛡️ Admin
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
 | `GET` | `/api/admin/stats` | ✅ admin | System stats (users, companies, findings) |
 
-### API Documentation
+### 📚 API Documentation
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
 | `GET` | `/swagger-ui.html` | — | Interactive Swagger UI |
 | `GET` | `/v3/api-docs` | — | OpenAPI JSON spec |
 
-## Example: Run a Compliance Check
+## 🧪 Example: Run a Compliance Check
 
 ```bash
 # 1. Login (test account seeded automatically)
@@ -220,7 +235,7 @@ curl http://localhost:8080/api/compliance/report/<companyId> \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-## Test Data
+## 🌱 Test Data
 
 The app auto-seeds 5 synthetic companies on first run:
 
@@ -234,7 +249,7 @@ The app auto-seeds 5 synthetic companies on first run:
 
 **Test login:** `pratik@test.com` / `test123`
 
-## Extraction Accuracy
+## 🎯 Extraction Accuracy
 
 The rules are only as good as the facts fed to them, so accuracy is measured instead of assumed. Two harnesses run inside `./mvnw test`, write a report to `target/`, and assert floors so a regression fails the build.
 
@@ -251,7 +266,7 @@ The FEMA cases are **synthetic**, shaped like the tables in RBI compounding orde
 
 Run only the harnesses with `./mvnw test -Dtest='CapTableAccuracyTest,FemaOrderAccuracyTest'`.
 
-## Frontend Pages
+## 🖥️ Frontend Pages
 
 | Page | Route | Description |
 |------|-------|-------------|
@@ -270,14 +285,14 @@ Run only the harnesses with `./mvnw test -Dtest='CapTableAccuracyTest,FemaOrderA
 
 Public pages ship with per-route titles, meta descriptions, canonical URLs, Open Graph tags, `FAQPage` structured data on Pricing, `BreadcrumbList` data in the app shell, plus `robots.txt` and `sitemap.xml` in `public/`.
 
-## Security Model
+## 🔒 Security Model
 
 - Every company-scoped endpoint resolves the company and checks `company.owner == authenticated user`; `ADMIN` users may access any company. Unauthorized access returns `403`.
 - Responses use DTOs. `User.password`, `verificationToken`, `resetToken`, and `resetTokenExpiry` are also `@JsonIgnore`d as defense in depth.
 - `/api/admin/**` requires `ROLE_ADMIN`. CORS is configured once in `SecurityConfig` (no per-controller `@CrossOrigin`).
 - `SeedData` is disabled under the `prod` profile, and startup fails if `JWT_SECRET` is missing, shorter than 32 characters, or still a `change-me` placeholder.
 
-## Project Structure
+## 📁 Project Structure
 
 ```
 FundraiseReadinessEngine/
@@ -319,7 +334,7 @@ FundraiseReadinessEngine/
         └── health.js               # Health endpoint
 ```
 
-## Environment Variables
+## 🌍 Environment Variables
 
 ### Backend (Production)
 
@@ -341,7 +356,7 @@ FundraiseReadinessEngine/
 | `MAIL_USERNAME` | SMTP username | — |
 | `MAIL_PASSWORD` | SMTP password | — |
 
-### Worker
+### 🤖 Worker
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -351,7 +366,7 @@ FundraiseReadinessEngine/
 | `BACKEND_URL` | Spring Boot base URL | `http://localhost:8080` |
 | `WORKER_TOKEN` | JWT used for the backend compliance callback. Must belong to a company owner or an ADMIN. Leave empty to skip the callback. | — |
 
-### Frontend
+### 🎨 Frontend
 
 The frontend uses Vite and reads API base URL from the proxy config. No additional env vars are needed for local development.
 
@@ -359,7 +374,7 @@ The frontend uses Vite and reads API base URL from the proxy config. No addition
 |----------|-------------|---------|
 | `VITE_SITE_URL` | Absolute site origin used for canonical URLs | `https://fundraise-frontend.vercel.app` |
 
-## Roadmap
+## 🗺️ Roadmap
 
 - [x] **Phase 0:** Backend scaffold, 5 rules, seed data, auth
 - [x] **Phase 1:** Unit tests, document upload, CSV/XLSX cap table parser
