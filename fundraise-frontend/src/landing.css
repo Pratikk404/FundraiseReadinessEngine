@@ -217,7 +217,7 @@
 
 .stage {
   position: relative;
-  padding: var(--space-md) var(--space-lg) var(--space-xl) 0;
+  padding: var(--space-md) var(--space-lg) calc(var(--space-2xl) + var(--space-xl)) 0;
 }
 
 .sheet {
@@ -278,6 +278,7 @@
 
 .row-note {
   grid-column: 1 / -1;
+  max-width: 34ch;
   font-size: var(--text-xs);
   line-height: 1.45;
   color: var(--color-ink-2);
@@ -332,8 +333,8 @@
 .slip {
   position: absolute;
   z-index: calc(var(--z-base) + 1);
-  right: 0;
-  bottom: 0;
+  right: calc(var(--space-xs) * -1);
+  bottom: calc(var(--space-lg) * -1 - var(--space-2xs));
   width: 12.5rem;
   padding: var(--space-md);
   border-radius: var(--radius-card);
