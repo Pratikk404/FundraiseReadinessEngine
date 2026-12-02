@@ -1,9 +1,32 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { motion, AnimatePresence } from 'framer-motion'
 import { complianceAPI } from '../lib/api'
-import { Printer, ChevronDown, ChevronUp, AlertTriangle, XCircle, CheckCircle2, Clock, Shield, Zap } from 'lucide-react'
+
+const CATEGORY_TITLE = {
+  CAP_TABLE: 'Cap table',
+  DPIIT: 'DPIIT and startup status',
+  ESOP: 'ESOP',
+  SHARE_STRUCTURE: 'Share structure',
+  VALUATION: 'Valuation',
+  FEMA: 'FEMA reporting',
+}
+
+const READINESS = {
+  READY: { label: 'Ready for fundraise', ready: 'true' },
+  NEAR_READY: { label: 'Near ready', ready: 'false' },
+  READY_WITH_GAPS: { label: 'Ready as far as checked', ready: 'false' },
+  NOT_READY: { label: 'Not ready', ready: 'false' },
+  NOT_CHECKED: { label: 'Not checked yet', ready: 'unknown' },
+}
+
+const SEVERITY_TONE = { CRITICAL: 'critical', WARNING: 'warning', INFO: 'info' }
+
+const EFFORT_LABEL = {
+  QUICK_FIX: 'quick fix',
+  MODERATE: 'moderate',
+  NEEDS_ADVISOR: 'needs an advisor',
+}
 
 export default function GapReport() {
   const { companyId } = useParams()
@@ -35,311 +58,207 @@ export default function GapReport() {
     setExpandedFinding(expandedFinding === findingId ? null : findingId)
   }
 
-  const readinessConfig = {
-    READY: { bg: 'bg-green-500/10', text: 'text-green-400', border: 'border-green-500/20', label: '✅ Ready for Fundraise', gradient: 'from-green-500 to-emerald-500' },
-    NEAR_READY: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20', label: '⚠️ Near Ready', gradient: 'from-amber-500 to-yellow-500' },
-    READY_WITH_GAPS: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20', label: '⚠️ Ready as far as checked', gradient: 'from-amber-500 to-orange-500' },
-    NOT_READY: { bg: 'bg-red-500/10', text: 'text-red-400', border: 'border-red-500/20', label: '❌ Not Ready', gradient: 'from-red-500 to-rose-500' },
-    NOT_CHECKED: { bg: 'bg-gray-500/10', text: 'text-gray-500', border: 'border-gray-400/20', label: '⏳ Not checked yet', gradient: 'from-gray-500 to-slate-500' },
-  }
-
-  const severityConfig = {
-    CRITICAL: { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-700', icon: XCircle, dot: 'bg-red-500' },
-    WARNING: { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-700', icon: AlertTriangle, dot: 'bg-amber-500' },
-    INFO: { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', icon: CheckCircle2, dot: 'bg-blue-500' },
-  }
-
-  const effortConfig = {
-    QUICK_FIX: { bg: 'bg-green-500/10', text: 'text-green-500', label: '⚡ Quick Fix', icon: Zap },
-    MODERATE: { bg: 'bg-amber-500/10', text: 'text-amber-500', label: '🔧 Moderate', icon: Clock },
-    NEEDS_ADVISOR: { bg: 'bg-red-500/10', text: 'text-red-500', label: '👨‍⚖️ Needs Advisor', icon: Shield },
-  }
-
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-10 h-10 border-3 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
-      </div>
-    )
+    return <div className="c-spinner" role="status" aria-label="Loading report" />
   }
 
   if (error) {
     return (
-      <div className="text-center py-20">
-        <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <XCircle className="w-8 h-8 text-red-400" />
+      <div className="c-empty">
+        <h2>Failed to load report</h2>
+        <p>Run a compliance check first, then open the report again.</p>
+        <div className="c-empty-action">
+          <Link to="/app" className="btn btn--card">Back to companies</Link>
         </div>
-        <p className="text-red-600 font-medium">Failed to load report</p>
-        <p className="text-sm text-gray-400 mt-1">Run a compliance check first</p>
-        <Link to="/app" className="mt-4 inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-700 font-medium">
-          ← Back to Dashboard
-        </Link>
       </div>
     )
   }
 
-  const readiness = readinessConfig[report?.readiness] || readinessConfig.NOT_READY
+  const readiness = READINESS[report?.readiness] || READINESS.NOT_READY
+  const summary = report?.severitySummary || {}
+  const score = report?.overallScore
 
   return (
-    <div>
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between mb-8"
-      >
-        <div className="flex items-center gap-4">
-          <Link to="/app" className="text-gray-400 hover:text-gray-600 transition-colors">
-            ← Back
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Gap Report</h1>
-            <p className="text-sm text-gray-500">{report?.companyName}</p>
-          </div>
+    <div className="c-report stock">
+      <div className="c-head">
+        <div>
+          <Link to="/app" className="c-back">Back to companies</Link>
+          <h1 style={{ marginTop: 'var(--space-xs)' }}>{report?.companyName}</h1>
+          <p className="c-sub">Gap report, generated from the last compliance check.</p>
         </div>
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={handlePrint}
-          className="btn-primary flex items-center gap-2"
-        >
-          <Printer className="w-4 h-4" /> Export PDF
-        </motion.button>
-      </motion.div>
-
-      {/* Readiness Badge */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border ${readiness.bg} ${readiness.text} ${readiness.border} font-semibold text-sm mb-6`}
-      >
-        {readiness.label}
-      </motion.div>
-
-      {/* Severity Summary Cards */}
-      <div className="grid grid-cols-3 gap-4 mb-8">
-        {[
-          { key: 'CRITICAL', icon: XCircle, label: 'Critical', color: 'from-red-500 to-rose-500' },
-          { key: 'WARNING', icon: AlertTriangle, label: 'Warnings', color: 'from-amber-500 to-yellow-500' },
-          { key: 'INFO', icon: CheckCircle2, label: 'Info', color: 'from-blue-500 to-cyan-500' },
-        ].map((item, i) => (
-          <motion.div
-            key={item.key}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            whileHover={{ y: -2 }}
-            className="glass-card p-4 text-center"
-          >
-            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center mx-auto mb-2 shadow-lg`}>
-              <item.icon className="w-5 h-5 text-white" />
-            </div>
-            <div className="text-2xl font-bold text-gray-900">{report?.severitySummary?.[item.key] || 0}</div>
-            <div className="text-xs text-gray-500 font-medium">{item.label}</div>
-          </motion.div>
-        ))}
+        <button type="button" onClick={handlePrint} className="btn btn--ink">
+          Export PDF
+        </button>
       </div>
 
-      {/* Coverage — what was not checked */}
+      <div className="c-score-band">
+        <div>
+          <span className="c-stamp" data-ready={readiness.ready}>{readiness.label}</span>
+          {report?.coverage && (
+            <p className="c-note" style={{ marginTop: 'var(--space-md)' }}>
+              Checked {report.coverage.checkedCount} of {report.coverage.rulesRun} rules.
+            </p>
+          )}
+        </div>
+
+        <div className="c-stats" style={{ marginTop: 0 }}>
+          <div className="c-stat">
+            <div className="c-stat-figure">{summary.CRITICAL || 0}</div>
+            <div className="c-stat-label">critical</div>
+          </div>
+          <div className="c-stat">
+            <div className="c-stat-figure">{summary.WARNING || 0}</div>
+            <div className="c-stat-label">warnings</div>
+          </div>
+          <div className="c-stat">
+            <div className="c-stat-figure">{summary.INFO || 0}</div>
+            <div className="c-stat-label">info</div>
+          </div>
+        </div>
+      </div>
+
       {report?.coverage?.notChecked?.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="glass-card p-6 mb-8 border-l-4 border-amber-400"
-        >
-          <h2 className="text-lg font-semibold text-gray-900 mb-2">🔍 What this report did not check</h2>
-          <p className="text-sm text-gray-600 mb-4">
+        <section className="stock c-coverage">
+          <h2>What this report did not check</h2>
+          <p className="c-action-text" style={{ marginTop: 'var(--space-xs)' }}>
             Checked {report.coverage.checkedCount} of {report.coverage.rulesRun} checks. The rest could not
-            run because the data below is missing — no finding there is not a pass.
+            run because the data below is missing, and no finding there is not a pass.
           </p>
-          <ul className="space-y-2">
+          <ul className="c-coverage-list">
             {report.coverage.notChecked.map((gap) => (
-              <li key={gap.ruleId} className="text-sm text-gray-600">
-                <span className="font-semibold text-gray-900">{gap.ruleId}</span> — {gap.reason}
+              <li key={gap.ruleId}>
+                <span className="fig">{gap.ruleId}</span>
+                {gap.reason}
               </li>
             ))}
           </ul>
-        </motion.div>
+        </section>
       )}
 
-      {/* Priority Actions */}
       {report?.priorityActions?.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="glass-card p-6 mb-8 border-l-4 border-green-500"
-        >
-          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            🎯 Priority Actions
-          </h2>
-          <ol className="space-y-3">
-            {report.priorityActions.map((action, i) => (
-              <motion.li
-                key={i}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.1 }}
-                className="flex gap-3 items-start"
-              >
-                <span className="flex-shrink-0 w-7 h-7 bg-gradient-to-br from-green-500 to-emerald-500 text-white rounded-lg flex items-center justify-center text-sm font-bold shadow-sm">
-                  {i + 1}
-                </span>
+        <section className="c-section">
+          <div className="c-section-head">
+            <h2>Priority actions</h2>
+            <span className="c-note">in the order to do them</span>
+          </div>
+          <ol className="c-actions-list">
+            {report.priorityActions.map((action, index) => (
+              <li key={index}>
+                <span className="c-action-num fig">{index + 1}</span>
                 <div>
-                  <p className="font-semibold text-gray-900 text-sm">{action.category}</p>
-                  <p className="text-sm text-gray-600">{action.action}</p>
+                  <p className="c-action-cat">{action.category}</p>
+                  <p className="c-action-text">{action.action}</p>
                 </div>
-              </motion.li>
+              </li>
             ))}
           </ol>
-        </motion.div>
+        </section>
       )}
 
-      {/* Category Breakdown with Fix-It Guidance */}
-      {report?.categoryBreakdown && Object.entries(report.categoryBreakdown).map(([category, findings], ci) => (
-        <motion.div
-          key={category}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: ci * 0.1 }}
-          className="mb-6"
-        >
-          <h2 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-            {formatCategory(category)}
-          </h2>
-          <div className="space-y-2">
-            {findings.map((f, fi) => {
-              const guide = guides?.[f.ruleId]
-              const isExpanded = expandedFinding === f.id
-              const config = severityConfig[f.severity]
-              const effort = guide ? effortConfig[guide.effortLevel] : null
-
-              return (
-                <motion.div
-                  key={f.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: fi * 0.05 }}
-                  className="glass-card overflow-hidden"
-                >
-                  <button
-                    onClick={() => toggleFinding(f.id)}
-                    className="w-full p-4 text-left flex items-start gap-3 hover:bg-white/40 transition-all"
-                  >
-                    <div className={`w-8 h-8 rounded-lg ${config.bg} flex items-center justify-center flex-shrink-0`}>
-                      <config.icon className={`w-4 h-4 ${config.text}`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-semibold text-gray-900 text-sm">{f.ruleId}</p>
-                        {effort && (
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${effort.bg} ${effort.text}`}>
-                            {effort.label}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-500 mt-1">{f.description}</p>
-                    </div>
-                    <motion.div
-                      animate={{ rotate: isExpanded ? 180 : 0 }}
-                      className="text-gray-400 flex-shrink-0 mt-1"
-                    >
-                      <ChevronDown className="w-5 h-5" />
-                    </motion.div>
-                  </button>
-
-                  <AnimatePresence>
-                    {isExpanded && guide && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <div className="px-4 pb-4 space-y-3">
-                          {/* Why it matters */}
-                          <div className="p-4 bg-white/60 rounded-xl border border-white/60">
-                            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Why this matters</h4>
-                            <p className="text-sm text-gray-700 leading-relaxed">{guide.whyItMatters}</p>
-                          </div>
-
-                          {/* How to fix */}
-                          <div className="p-4 bg-white/60 rounded-xl border border-white/60">
-                            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">How to fix it</h4>
-                            <ol className="space-y-3">
-                              {guide.howToFix.map((step, i) => (
-                                <motion.li
-                                  key={i}
-                                  initial={{ opacity: 0, x: -10 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  transition={{ delay: i * 0.08 }}
-                                  className="flex gap-3 text-sm text-gray-700"
-                                >
-                                  <span className="flex-shrink-0 w-6 h-6 bg-gradient-to-br from-indigo-500 to-purple-500 text-white rounded-lg flex items-center justify-center text-xs font-bold shadow-sm">
-                                    {i + 1}
-                                  </span>
-                                  <span className="leading-relaxed pt-0.5">{step}</span>
-                                </motion.li>
-                              ))}
-                            </ol>
-                          </div>
-
-                          {/* What good looks like */}
-                          <div className="p-4 bg-green-50 rounded-xl border border-green-200">
-                            <h4 className="text-xs font-bold text-green-700 uppercase tracking-wider mb-2">✅ What good looks like</h4>
-                            <p className="text-sm text-green-700 leading-relaxed">{guide.whatGoodLooksLike}</p>
-                          </div>
-
-                          {/* Meta */}
-                          <div className="flex items-center gap-4 text-xs text-gray-400">
-                            <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {guide.estimatedTime}</span>
-                            {guide.needsAdvisor && <span className="flex items-center gap-1"><Shield className="w-3 h-3" /> Professional help recommended</span>}
-                          </div>
-
-                          {/* Related cases */}
-                          {guide.relatedCases?.length > 0 && (
-                            <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">
-                              <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">📚 Related cases</h4>
-                              <ul className="space-y-1.5">
-                                {guide.relatedCases.map((c, i) => (
-                                  <li key={i} className="text-sm text-gray-600 flex items-start gap-2">
-                                    <span className="text-gray-300 mt-1">•</span>
-                                    {c}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.div>
-              )
-            })}
+      {report?.categoryBreakdown && Object.entries(report.categoryBreakdown).map(([category, findings]) => (
+        <section className="c-section" key={category}>
+          <div className="c-section-head">
+            <h2>{CATEGORY_TITLE[category] || category.replace(/_/g, ' ').toLowerCase()}</h2>
+            <span className="c-note">
+              {findings.length} {findings.length === 1 ? 'finding' : 'findings'}
+            </span>
           </div>
-        </motion.div>
+
+          {findings.map((finding) => {
+            const guide = guides?.[finding.ruleId]
+            const isExpanded = expandedFinding === finding.id
+
+            return (
+              <article className="c-find" key={finding.id}>
+                <button
+                  type="button"
+                  className="c-find-btn"
+                  onClick={() => toggleFinding(finding.id)}
+                  aria-expanded={isExpanded}
+                >
+                  <span>
+                    <span className="c-find-desc">{finding.description}</span>
+                    <span className="c-find-meta">
+                      <span className="c-tag" data-tone={SEVERITY_TONE[finding.severity]}>
+                        {finding.severity.toLowerCase()}
+                      </span>
+                      <span className="c-find-rule">{finding.ruleId}</span>
+                      {guide && <span className="c-tag">{EFFORT_LABEL[guide.effortLevel] || guide.effortLevel}</span>}
+                      {guide?.estimatedTime && <span className="c-note">{guide.estimatedTime}</span>}
+                    </span>
+                  </span>
+                  <span className="c-find-toggle" aria-hidden="true">{isExpanded ? '−' : '+'}</span>
+                </button>
+
+                {isExpanded && guide && (
+                  <div className="c-guide">
+                    <div className="c-guide-block">
+                      <h4>Why this matters</h4>
+                      <p>{guide.whyItMatters}</p>
+                    </div>
+
+                    <div className="c-guide-block">
+                      <h4>How to fix it</h4>
+                      <ol className="c-guide-steps">
+                        {guide.howToFix.map((step, index) => (
+                          <li key={index}><span>{step}</span></li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="c-guide-block">
+                      <h4>What good looks like</h4>
+                      <p>{guide.whatGoodLooksLike}</p>
+                    </div>
+
+                    {guide.relatedCases?.length > 0 && (
+                      <div className="c-guide-block">
+                        <h4>Related cases</h4>
+                        <ul className="c-coverage-list">
+                          {guide.relatedCases.map((relatedCase, index) => (
+                            <li key={index}>{relatedCase}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="c-guide-meta">
+                      {guide.estimatedTime && <span>{guide.estimatedTime}</span>}
+                      {guide.needsAdvisor && <span>Professional help recommended</span>}
+                    </div>
+                  </div>
+                )}
+
+                {isExpanded && !guide && (
+                  <div className="c-guide">
+                    <p className="c-note">No fix guide is stored for this rule yet.</p>
+                  </div>
+                )}
+              </article>
+            )
+          })}
+        </section>
       ))}
 
-      {/* Narrative */}
       {report?.narrative && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="glass-card p-6 mt-8"
-        >
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">📝 Detailed Analysis</h2>
+        <details className="c-narrative">
+          <summary>Detailed analysis</summary>
           <Narrative text={report.narrative} />
-        </motion.div>
+        </details>
       )}
     </div>
   )
 }
 
+// The narrative carries emoji from the server; the report sets its headings in type.
+function stripLeadingMarks(text) {
+  return text.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '')
+}
+
 function renderInline(text) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith('**') && part.endsWith('**')
-      ? <strong key={i} className="font-semibold text-gray-800">{part.slice(2, -2)}</strong>
+      ? <strong key={i}>{part.slice(2, -2)}</strong>
       : <span key={i}>{part}</span>
   )
 }
@@ -348,34 +267,27 @@ function Narrative({ text }) {
   if (!text) return null
 
   return (
-    <div className="space-y-2 text-sm text-gray-600 leading-relaxed">
+    <div>
       {text.split('\n').map((line, i) => {
         const trimmed = line.trim()
         if (!trimmed) return null
         if (trimmed.startsWith('### ')) {
-          return <h4 key={i} className="text-sm font-semibold text-gray-900 pt-2">{renderInline(trimmed.slice(4))}</h4>
+          return <h4 key={i}>{renderInline(stripLeadingMarks(trimmed.slice(4)))}</h4>
         }
-        if (trimmed.startsWith('## ')) {
-          return <h3 key={i} className="text-base font-semibold text-gray-900 pt-3">{renderInline(trimmed.slice(3))}</h3>
-        }
-        if (trimmed.startsWith('# ')) {
-          return <h3 key={i} className="text-base font-semibold text-gray-900">{renderInline(trimmed.slice(2))}</h3>
+        if (trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
+          const heading = trimmed.startsWith('## ') ? trimmed.slice(3) : trimmed.slice(2)
+          return <h3 key={i}>{renderInline(stripLeadingMarks(heading))}</h3>
         }
         if (trimmed.startsWith('- ')) {
           return (
-            <p key={i} className="flex gap-2">
-              <span className="text-gray-300">•</span>
-              <span>{renderInline(trimmed.slice(2))}</span>
+            <p key={i}>
+              <span aria-hidden="true">— </span>
+              {renderInline(stripLeadingMarks(trimmed.slice(2)))}
             </p>
           )
         }
-        return <p key={i}>{renderInline(trimmed)}</p>
+        return <p key={i}>{renderInline(stripLeadingMarks(trimmed))}</p>
       })}
     </div>
   )
-}
-
-function formatCategory(category) {
-  const icons = { CAP_TABLE: '📊', DPIIT: '🏛️', ESOP: '👥', SHARE_STRUCTURE: '📋', VALUATION: '💰', FEMA: '🛂' }
-  return `${icons[category] || ''} ${category.replace(/_/g, ' ')}`
 }

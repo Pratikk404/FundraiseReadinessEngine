@@ -1,23 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 import { complianceAPI } from '../lib/api'
 
-const CATEGORY_COLORS = {
-  CAP_TABLE: { bg: 'bg-indigo-100', bar: 'bg-indigo-500', text: 'text-indigo-700' },
-  DPIIT: { bg: 'bg-purple-100', bar: 'bg-purple-500', text: 'text-purple-700' },
-  FEMA: { bg: 'bg-sky-100', bar: 'bg-sky-500', text: 'text-sky-700' },
-  ESOP: { bg: 'bg-blue-100', bar: 'bg-blue-500', text: 'text-blue-700' },
-  SHARE_STRUCTURE: { bg: 'bg-cyan-100', bar: 'bg-cyan-500', text: 'text-cyan-700' },
-  VALUATION: { bg: 'bg-emerald-100', bar: 'bg-emerald-500', text: 'text-emerald-700' },
+const CATEGORY_LABELS = {
+  CAP_TABLE: 'Cap table',
+  DPIIT: 'DPIIT',
+  FEMA: 'FEMA',
+  ESOP: 'ESOP',
+  SHARE_STRUCTURE: 'Share structure',
+  VALUATION: 'Valuation',
 }
 
-const CATEGORY_LABELS = {
-  CAP_TABLE: '📊 Cap Table',
-  DPIIT: '🏛️ DPIIT',
-  FEMA: '🛂 FEMA',
-  ESOP: '👥 ESOP',
-  SHARE_STRUCTURE: '📋 Share Structure',
-  VALUATION: '💰 Valuation',
-}
+const CATEGORY_ORDER = ['CAP_TABLE', 'DPIIT', 'ESOP', 'SHARE_STRUCTURE', 'VALUATION', 'FEMA']
+
+const sortByCategory = (entries) =>
+  [...entries].sort((a, b) => {
+    const ai = CATEGORY_ORDER.indexOf(a[0])
+    const bi = CATEGORY_ORDER.indexOf(b[0])
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+  })
 
 export default function ScoreChart({ companyId }) {
   const { data: history, isLoading } = useQuery({
@@ -28,21 +28,23 @@ export default function ScoreChart({ companyId }) {
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="animate-pulse space-y-4">
-          <div className="h-4 bg-gray-200 rounded w-1/3"></div>
-          <div className="h-8 bg-gray-200 rounded"></div>
-          <div className="h-8 bg-gray-200 rounded"></div>
-        </div>
+      <div className="stock c-panel" role="status" aria-label="Loading scores">
+        <div className="c-skel" style={{ width: '40%' }} />
+        <div className="c-skel" style={{ marginTop: 'var(--space-md)' }} />
+        <div className="c-skel" style={{ marginTop: 'var(--space-sm)' }} />
       </div>
     )
   }
 
   if (!history || history.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h3 className="text-sm font-semibold text-gray-900 mb-4">Readiness Scores</h3>
-        <p className="text-sm text-gray-500">No scores yet. Run a compliance check first.</p>
+      <div className="stock c-panel">
+        <div className="c-panel-head">
+          <h2>Readiness scores</h2>
+        </div>
+        <p className="c-note" style={{ marginTop: 'var(--space-md)' }}>
+          No scores yet. Run a compliance check first.
+        </p>
       </div>
     )
   }
@@ -51,65 +53,43 @@ export default function ScoreChart({ companyId }) {
   const previous = history.length > 1 ? history[1] : null
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-gray-900">Readiness Scores</h3>
+    <div className="stock c-panel">
+      <div className="c-panel-head">
+        <h2>Readiness scores</h2>
         {previous && (
-          <span className="text-xs text-gray-500">
-            vs previous: {getOverallTrend(latest.overallScore, previous.overallScore)}
-          </span>
+          <span className="c-note">{getOverallTrend(latest.overallScore, previous.overallScore)}</span>
         )}
       </div>
 
-      {/* Overall Score */}
-      <div className="mb-6 text-center">
-        <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-50 border-4 border-gray-200">
-          <span className="text-2xl font-bold text-gray-900">{latest.overallScore}%</span>
-        </div>
-        <p className="text-xs text-gray-500 mt-2">Overall Readiness</p>
-        {previous && (
-          <p className={`text-xs font-medium ${getTrendColor(latest.overallScore, previous.overallScore)}`}>
-            {getTrendIcon(latest.overallScore, previous.overallScore)} {getTrendText(latest.overallScore, previous.overallScore)}
-          </p>
-        )}
-      </div>
+      <p style={{ marginTop: 'var(--space-md)' }}>
+        <span className="c-score c-score--sm fig">{latest.overallScore}%</span>
+        <span className="c-note" style={{ marginLeft: 'var(--space-xs)' }}>overall readiness</span>
+      </p>
 
-      {/* Category Bars */}
-      <div className="space-y-3">
-        {Object.entries(latest.categoryScores || {}).map(([category, score]) => {
-          const colors = CATEGORY_COLORS[category] || CATEGORY_COLORS.CAP_TABLE
+      <div style={{ marginTop: 'var(--space-md)' }}>
+        {sortByCategory(Object.entries(latest.categoryScores || {})).map(([category, score]) => {
           const prevScore = previous?.categoryScores?.[category]
-          const prevPercent = prevScore ? Number(prevScore) : null
-
           return (
             <div key={category}>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-medium text-gray-700">
-                  {CATEGORY_LABELS[category] || category}
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-gray-900">{score}%</span>
-                  {prevPercent !== null && (
-                    <span className={`text-xs ${getTrendColor(Number(score), prevPercent)}`}>
-                      {getTrendIcon(Number(score), prevPercent)}
-                    </span>
-                  )}
-                </div>
+              <div className="c-metric">
+                <span>{CATEGORY_LABELS[category] || category}</span>
+                <span className="fig" style={{ color: 'var(--color-ink)' }}>{score}%</span>
               </div>
-              <div className={`h-2 rounded-full ${colors.bg}`}>
-                <div
-                  className={`h-2 rounded-full ${colors.bar} transition-all duration-500`}
-                  style={{ width: `${score}%` }}
-                ></div>
+              <div className="c-track">
+                <div className="c-track-fill" style={{ '--value': Number(score) / 100 }} />
               </div>
+              {prevScore !== undefined && prevScore !== null && Number(score) !== Number(prevScore) && (
+                <p className="c-note" style={{ marginTop: '2px' }}>
+                  {getTrendIcon(Number(score), Number(prevScore))} from {prevScore}%
+                </p>
+              )}
             </div>
           )
         })}
       </div>
 
-      {/* History count */}
       {history.length > 1 && (
-        <p className="text-xs text-gray-400 mt-4 text-center">
+        <p className="c-note" style={{ marginTop: 'var(--space-md)' }}>
           {history.length} checks recorded
         </p>
       )}
@@ -119,28 +99,14 @@ export default function ScoreChart({ companyId }) {
 
 function getOverallTrend(current, previous) {
   const diff = Number(current) - Number(previous)
-  if (diff > 0) return `↑ +${diff.toFixed(0)}%`
-  if (diff < 0) return `↓ ${diff.toFixed(0)}%`
-  return '→ same'
-}
-
-function getTrendColor(current, previous) {
-  const diff = Number(current) - Number(previous)
-  if (diff > 0) return 'text-green-600'
-  if (diff < 0) return 'text-red-600'
-  return 'text-gray-500'
+  if (diff > 0) return `↑ +${diff.toFixed(0)}% since the last check`
+  if (diff < 0) return `↓ ${diff.toFixed(0)}% since the last check`
+  return '→ same as the last check'
 }
 
 function getTrendIcon(current, previous) {
-  const diff = Number(current) - Number(previous)
+  const diff = current - previous
   if (diff > 0) return '↑'
   if (diff < 0) return '↓'
   return '→'
-}
-
-function getTrendText(current, previous) {
-  const diff = Number(current) - Number(previous)
-  if (diff > 0) return `+${diff.toFixed(0)}% from last check`
-  if (diff < 0) return `${diff.toFixed(0)}% from last check`
-  return 'Same as last check'
 }

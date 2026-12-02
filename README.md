@@ -31,7 +31,11 @@ A document-driven compliance diagnostic for early-stage Indian startups. Founder
 
 <img src="screenshots/landing-fold-1280.png" alt="FundraiseReady landing page: a sample gap report lying on a desk, stamped Not ready" width="100%" />
 
-> The landing page runs on Hallmark's **Coral** theme — warm paper, letterpress controls, and the gap report itself as the hero object. The screens behind it keep the app's own system. Rebuild in that system with `npx skills add nutlope/hallmark`.
+> The landing page, the companies dashboard and the gap report run on Hallmark's **Coral** theme — warm paper, letterpress controls, and the report itself as the object. Upload and settings still use the earlier glass system. Rebuild in the Coral system with `npx skills add nutlope/hallmark`.
+
+| Companies dashboard | Gap report |
+|---|---|
+| <img src="screenshots/app-dashboard-findings.png" alt="Companies ledger with an open findings panel" width="100%" /> | <img src="screenshots/app-gap-report-1440.png" alt="Gap report laid out as a document with a pressed readiness stamp" width="100%" /> |
 
 ## 🧭 Why This Exists
 
@@ -93,6 +97,7 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
 - **DevOps:** Docker Compose, GitHub Actions CI, Railway (backend), Vercel (frontend)
 - **Testing:** JUnit 5 (84 tests), Mockito
 - **Migrations:** Flyway (PostgreSQL, `prod` profile only)
+- **Design:** Hallmark design skill — Coral theme (landing, dashboard, gap report)
 
 ## 🚀 Getting Started
 
