@@ -161,8 +161,9 @@ public class DocumentService {
         String ext = getFileExtension(filename).toLowerCase();
         List<String> allowedExtensions = switch (type) {
             case CAP_TABLE -> List.of("csv", "xlsx", "xls");
-            case INCORPORATION, BOARD_RESOLUTION, SHA -> List.of("pdf", "docx", "doc");
             case FINANCIAL_STATEMENT -> List.of("pdf", "xlsx", "xls", "csv");
+            case INCORPORATION, BOARD_RESOLUTION, SHA, VALUATION_REPORT, DPIIT_CERTIFICATE,
+                 PAS_3, MGT_14, FC_GPR, SH_6, ESOP_SCHEME -> List.of("pdf", "docx", "doc");
         };
 
         if (!allowedExtensions.contains(ext)) {

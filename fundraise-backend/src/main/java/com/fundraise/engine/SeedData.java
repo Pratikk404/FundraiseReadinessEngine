@@ -65,8 +65,15 @@ public class SeedData implements CommandLineRunner {
 
         // Cap table: Founders 70%, Angel Round 20%, ESOP Pool 10% = 100% ✓
         saveEvents(cleanTech, List.of(
-                event(cleanTech, "Pre-Seed", EquityEvent.InstrumentType.COMMON, 7000000L, new BigDecimal("1.00"), LocalDate.of(2023, 4, 1)),
-                event(cleanTech, "Seed", EquityEvent.InstrumentType.PREFERRED_A, 2000000L, new BigDecimal("10.00"), LocalDate.of(2024, 1, 15)),
+                eventWithProvenance(cleanTech, "Pre-Seed", EquityEvent.InstrumentType.COMMON, 7000000L,
+                        new BigDecimal("1.00"), LocalDate.of(2023, 4, 1),
+                        LocalDate.of(2023, 3, 20), null, LocalDate.of(2023, 3, 25),
+                        LocalDate.of(2023, 4, 20), null, LocalDate.of(2023, 4, 25), null, Boolean.FALSE),
+                eventWithProvenance(cleanTech, "Seed", EquityEvent.InstrumentType.PREFERRED_A, 2000000L,
+                        new BigDecimal("10.00"), LocalDate.of(2024, 1, 15),
+                        LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 8), LocalDate.of(2024, 1, 9),
+                        LocalDate.of(2024, 1, 25), LocalDate.of(2024, 1, 20), LocalDate.of(2024, 2, 10),
+                        null, Boolean.FALSE),
                 event(cleanTech, "ESOP Pool", EquityEvent.InstrumentType.ESOP_POOL, 1000000L, BigDecimal.ZERO, LocalDate.of(2024, 1, 15))
         ));
 
@@ -85,8 +92,16 @@ public class SeedData implements CommandLineRunner {
 
         // Cap table: Founders 65%, Seed 20%, ESOP 9% = 94% (missing 6%)
         saveEvents(innovateHub, List.of(
-                event(innovateHub, "Pre-Seed", EquityEvent.InstrumentType.COMMON, 6500000L, new BigDecimal("1.00"), LocalDate.of(2023, 7, 1)),
-                event(innovateHub, "Seed", EquityEvent.InstrumentType.PREFERRED_A, 2000000L, new BigDecimal("15.00"), LocalDate.of(2024, 3, 1)),
+                eventWithProvenance(innovateHub, "Pre-Seed", EquityEvent.InstrumentType.COMMON, 6500000L,
+                        new BigDecimal("1.00"), LocalDate.of(2023, 7, 1),
+                        LocalDate.of(2023, 6, 20), null, LocalDate.of(2023, 6, 25),
+                        LocalDate.of(2023, 7, 20), null, LocalDate.of(2023, 7, 30), null, Boolean.FALSE),
+                // Non-resident money, PAS-3 filed 70 days late, and no FC-GPR on record.
+                eventWithProvenance(innovateHub, "Seed", EquityEvent.InstrumentType.PREFERRED_A, 2000000L,
+                        new BigDecimal("15.00"), LocalDate.of(2024, 3, 1),
+                        LocalDate.of(2024, 2, 20), LocalDate.of(2024, 2, 15), LocalDate.of(2024, 2, 25),
+                        LocalDate.of(2024, 5, 10), LocalDate.of(2024, 3, 10), LocalDate.of(2024, 3, 20),
+                        null, Boolean.TRUE),
                 event(innovateHub, "ESOP Pool", EquityEvent.InstrumentType.ESOP_POOL, 900000L, BigDecimal.ZERO, LocalDate.of(2024, 3, 1))
         ));
 
@@ -201,6 +216,29 @@ public class SeedData implements CommandLineRunner {
                 .sharesIssued(shares)
                 .pricePerShare(price)
                 .eventDate(date)
+                .build();
+    }
+
+    private EquityEvent eventWithProvenance(Company company, String round, EquityEvent.InstrumentType type,
+                                            Long shares, BigDecimal price, LocalDate allotment,
+                                            LocalDate boardResolution, LocalDate specialResolution,
+                                            LocalDate fundsReceived, LocalDate pas3, LocalDate mgt14,
+                                            LocalDate registerEntry, LocalDate fcgpr, Boolean nonResident) {
+        return EquityEvent.builder()
+                .company(company)
+                .roundName(round)
+                .instrumentType(type)
+                .sharesIssued(shares)
+                .pricePerShare(price)
+                .eventDate(allotment)
+                .boardResolutionDate(boardResolution)
+                .specialResolutionDate(specialResolution)
+                .fundsReceivedDate(fundsReceived)
+                .pas3FiledDate(pas3)
+                .mgt14FiledDate(mgt14)
+                .registerEntryDate(registerEntry)
+                .fcgprFiledDate(fcgpr)
+                .nonResidentInvestor(nonResident)
                 .build();
     }
 

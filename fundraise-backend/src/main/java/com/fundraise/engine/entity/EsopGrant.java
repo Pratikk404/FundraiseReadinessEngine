@@ -34,6 +34,16 @@ public class EsopGrant {
 
     private LocalDate grantDate;
 
+    /** Date the options vest. Null when the vesting schedule was not provided. */
+    private LocalDate vestingDate;
+
+    /**
+     * Whether the grantee is a promoter, part of the promoter group, or a director holding more than 10%
+     * of equity. Rule 12 excludes them from "employee" unless the company is a recognised startup inside
+     * its ten-year window. Null means the grantee's status was not recorded.
+     */
+    private Boolean promoterOrMajorHolder;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "source_document_id")
     private Document sourceDocument;

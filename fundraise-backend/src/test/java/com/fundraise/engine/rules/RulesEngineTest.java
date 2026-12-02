@@ -23,15 +23,17 @@ class RulesEngineTest {
                 new DpiitRecognitionRule(),
                 new EsopConsistencyRule(),
                 new ShareClassConsistencyRule(),
-                new ValuationConsistencyRule()
+                new ValuationConsistencyRule(),
+                new AllotmentProvenanceRule(),
+                new FemaFcgprRule()
         );
         engine = new RulesEngine(rules);
     }
 
     @Test
-    @DisplayName("Engine discovers all 5 rules")
+    @DisplayName("Engine discovers all 7 rules")
     void discoversAllRules() {
-        assertEquals(5, engine.getRules().size());
+        assertEquals(7, engine.getRules().size());
     }
 
     @Test
@@ -40,6 +42,7 @@ class RulesEngineTest {
         Company company = Company.builder()
                 .id(java.util.UUID.randomUUID())
                 .name("CleanTech Solutions")
+                .incorporationDate(LocalDate.of(2023, 3, 15))
                 .dpiitStatus(Company.DpiitStatus.RECOGNIZED)
                 .dpiitRecognitionDate(LocalDate.of(2023, 4, 1))
                 .build();
@@ -59,7 +62,13 @@ class RulesEngineTest {
                         shareClass(company, "Preferred_A", 2_000_000L),
                         shareClass(company, "ESOP Pool", 1_000_000L)
                 ))
-                .documents(List.of())
+                .documents(List.of(
+                        Document.builder()
+                                .company(company)
+                                .type(Document.DocumentType.ESOP_SCHEME)
+                                .filename("esop-scheme.pdf")
+                                .build()
+                ))
                 .build();
 
         List<Finding> findings = engine.evaluateAll(context);
@@ -138,6 +147,46 @@ class RulesEngineTest {
 
         // Should still get DPIIT UNKNOWN warning
         assertFalse(findings.isEmpty(), "Should have at least DPIIT finding for UNKNOWN");
+    }
+
+    @Test
+    @DisplayName("assessAll records abstentions separately from passes")
+    void assessAllReportsInsufficientEvidence() {
+        Company company = Company.builder()
+                .id(java.util.UUID.randomUUID())
+                .name("No ESOP Data Ltd")
+                .incorporationDate(LocalDate.of(2023, 6, 1))
+                .dpiitStatus(Company.DpiitStatus.RECOGNIZED)
+                .dpiitRecognitionDate(LocalDate.of(2023, 7, 1))
+                .build();
+
+        ComplianceContext context = ComplianceContext.builder()
+                .company(company)
+                .equityEvents(List.of(
+                        equityEvent(company, "Pre-Seed", EquityEvent.InstrumentType.COMMON,
+                                10_000_000L, new BigDecimal("1.00"))))
+                .esopGrants(List.of())
+                .shareClasses(List.of(shareClass(company, "Ordinary", 10_000_000L)))
+                .documents(List.of())
+                .build();
+
+        RulesEngine.EvaluationResult result = engine.assessAll(context);
+
+        assertEquals(7, result.assessments().size(), "Every rule should report an outcome");
+
+        RuleAssessment esop = result.assessments().stream()
+                .filter(a -> a.ruleId().equals("ESOP_CONSISTENCY"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(RuleAssessment.Status.INSUFFICIENT_EVIDENCE, esop.status(),
+                "Missing ESOP data must be an abstention, not a pass");
+        assertFalse(esop.unchecked().isEmpty());
+
+        RuleAssessment dilution = result.assessments().stream()
+                .filter(a -> a.ruleId().equals("DILUTION_SUM_100"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(RuleAssessment.Status.PASS, dilution.status());
     }
 
     private EquityEvent equityEvent(Company company, String round,

@@ -126,7 +126,10 @@ class FullFlowIntegrationTest {
         assertNotNull(result);
         assertEquals(companyId, result.get("companyId"));
         assertTrue(((Number) result.get("totalFindings")).longValue() > 0, "Should have findings for a problematic company");
-        assertTrue(((Number) result.get("criticalCount")).longValue() > 0, "Should have critical findings");
+        // Missing DPIIT recognition is no longer a current-law failure: angel tax ceased for shares
+        // issued from 1 April 2024, so this company has informational findings and no critical ones.
+        assertEquals(0, ((Number) result.get("criticalCount")).longValue(),
+                "Missing recognition alone should not produce critical findings");
     }
 
     @Test
@@ -183,6 +186,23 @@ class FullFlowIntegrationTest {
         assertNotNull(report.get("readiness"));
         assertNotNull(report.get("priorityActions"));
         assertNotNull(report.get("categoryBreakdown"));
+
+        // The company has no ESOP, share-class, or price data, so several rules must abstain rather
+        // than pass, and the report must say so instead of calling it ready.
+        assertEquals("READY_WITH_GAPS", report.get("readiness"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> coverage = (Map<String, Object>) report.get("coverage");
+        assertNotNull(coverage, "Report should carry a coverage section");
+        assertEquals(7, coverage.get("rulesRun"));
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> notChecked = (List<Map<String, Object>>) coverage.get("notChecked");
+        assertFalse(notChecked.isEmpty(), "Rules without data should be listed as not checked");
+        assertTrue(notChecked.stream().anyMatch(gap -> "ESOP_CONSISTENCY".equals(gap.get("ruleId"))),
+                "The ESOP rule had no grant data and must abstain");
+        assertTrue(report.get("narrative").toString().contains("## Coverage"),
+                "The narrative should state what was not checked");
     }
 
     @Test
@@ -197,6 +217,7 @@ class FullFlowIntegrationTest {
         assertTrue(html.contains("<!DOCTYPE html>"), "Should be valid HTML");
         assertTrue(html.contains("Compliance Gap Report"), "Should contain report title");
         assertTrue(html.contains("FundraiseReady"), "Should contain brand");
+        assertTrue(html.contains("Coverage"), "Should state what was not checked");
     }
 
     @Test

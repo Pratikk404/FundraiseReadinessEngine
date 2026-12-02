@@ -40,7 +40,25 @@ public class Document {
     private LocalDateTime uploadDate;
 
     public enum DocumentType {
-        CAP_TABLE, INCORPORATION, BOARD_RESOLUTION, FINANCIAL_STATEMENT, SHA
+        CAP_TABLE,
+        INCORPORATION,
+        BOARD_RESOLUTION,
+        FINANCIAL_STATEMENT,
+        SHA,
+        /** Registered valuer's report supporting the issue price. */
+        VALUATION_REPORT,
+        /** DPIIT recognition certificate, needed as evidence of status on a given date. */
+        DPIIT_CERTIFICATE,
+        /** Return of allotment filed with the registrar. */
+        PAS_3,
+        /** Filing of a special resolution with the registrar. */
+        MGT_14,
+        /** FEMA filing with the RBI for shares issued to a non-resident. */
+        FC_GPR,
+        /** Register of employee stock options. */
+        SH_6,
+        /** ESOP scheme and the special resolution adopting it. */
+        ESOP_SCHEME
     }
 
     public enum ProcessingStatus {

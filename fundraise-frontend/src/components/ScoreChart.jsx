@@ -4,6 +4,7 @@ import { complianceAPI } from '../lib/api'
 const CATEGORY_COLORS = {
   CAP_TABLE: { bg: 'bg-indigo-100', bar: 'bg-indigo-500', text: 'text-indigo-700' },
   DPIIT: { bg: 'bg-purple-100', bar: 'bg-purple-500', text: 'text-purple-700' },
+  FEMA: { bg: 'bg-sky-100', bar: 'bg-sky-500', text: 'text-sky-700' },
   ESOP: { bg: 'bg-blue-100', bar: 'bg-blue-500', text: 'text-blue-700' },
   SHARE_STRUCTURE: { bg: 'bg-cyan-100', bar: 'bg-cyan-500', text: 'text-cyan-700' },
   VALUATION: { bg: 'bg-emerald-100', bar: 'bg-emerald-500', text: 'text-emerald-700' },
@@ -12,6 +13,7 @@ const CATEGORY_COLORS = {
 const CATEGORY_LABELS = {
   CAP_TABLE: '📊 Cap Table',
   DPIIT: '🏛️ DPIIT',
+  FEMA: '🛂 FEMA',
   ESOP: '👥 ESOP',
   SHARE_STRUCTURE: '📋 Share Structure',
   VALUATION: '💰 Valuation',

@@ -8,19 +8,23 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Component
 /**
- * Checks that price per share in cap table is internally consistent.
+ * Checks price per share by round.
  *
- * Common failure: the price per share * total shares doesn't equal
- * the declared round valuation, indicating spreadsheet errors or
- * inconsistent data entry.
+ * There is no declared valuation field to compare against, so this rule checks what can be computed
+ * from the cap table itself: a priced round must have a positive price, and the round's total
+ * consideration should be plausible. It deliberately does not claim to validate a valuation.
  */
 public class ValuationConsistencyRule implements ComplianceRule {
 
-    private static final double TOLERANCE_PERCENT = 5.0; // 5% tolerance
+    /** A round raising less than this is unusual enough to verify, not necessarily wrong. */
+    private static final BigDecimal MIN_PLAUSIBLE_RAISE = new BigDecimal("100000");
 
     @Override
     public String getRuleId() {
@@ -39,31 +43,38 @@ public class ValuationConsistencyRule implements ComplianceRule {
 
     @Override
     public String getDescription() {
-        return "Checks that price per share × total shares is consistent with declared valuation";
+        return "Checks that priced rounds carry a positive price per share and plausible total consideration";
+    }
+
+    @Override
+    public List<String> uncheckedInputs(ComplianceContext context) {
+        boolean anyPricedRound = context.getEquityEvents().stream()
+                .anyMatch(e -> e.getInstrumentType() != EquityEvent.InstrumentType.ESOP_POOL
+                        && e.getPricePerShare() != null
+                        && e.getPricePerShare().compareTo(BigDecimal.ZERO) > 0);
+
+        return anyPricedRound
+                ? List.of()
+                : List.of("Priced rounds — no price per share was recorded, so the round arithmetic could not be checked");
     }
 
     @Override
     public List<Finding> evaluate(ComplianceContext context) {
         List<Finding> findings = new ArrayList<>();
 
-        // Group events by round to check valuation consistency.
         // ESOP pools are reservations, not priced issuances, so a zero price is expected there.
-        var eventsByRound = context.getEquityEvents().stream()
-                .filter(e -> e.getRoundName() != null && e.getPricePerShare() != null)
+        Map<String, List<EquityEvent>> eventsByRound = context.getEquityEvents().stream()
                 .filter(e -> e.getInstrumentType() != EquityEvent.InstrumentType.ESOP_POOL)
-                .collect(java.util.stream.Collectors.groupingBy(
-                        EquityEvent::getRoundName));
+                .filter(e -> e.getPricePerShare() != null)
+                .collect(Collectors.groupingBy(
+                        e -> e.getRoundName() != null ? e.getRoundName() : "Unnamed round",
+                        LinkedHashMap::new,
+                        Collectors.toList()));
 
         for (var entry : eventsByRound.entrySet()) {
             String roundName = entry.getKey();
             List<EquityEvent> events = entry.getValue();
 
-            // Calculate total value for this round
-            BigDecimal totalValue = events.stream()
-                    .map(e -> e.getPricePerShare().multiply(BigDecimal.valueOf(e.getSharesIssued())))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            // Check if price per share is reasonable (> 0)
             for (EquityEvent event : events) {
                 if (event.getPricePerShare().compareTo(BigDecimal.ZERO) <= 0) {
                     findings.add(Finding.builder()
@@ -79,35 +90,25 @@ public class ValuationConsistencyRule implements ComplianceRule {
                 }
             }
 
-            // Check for suspiciously low valuations (potential tax implications)
-            if (totalValue.compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal totalShares = events.stream()
-                        .map(e -> BigDecimal.valueOf(e.getSharesIssued()))
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+            // Total consideration for the round — the number the cap table can actually support.
+            BigDecimal totalConsideration = events.stream()
+                    .map(e -> e.getPricePerShare().multiply(BigDecimal.valueOf(e.getSharesIssued())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-                if (totalShares.compareTo(BigDecimal.ZERO) > 0) {
-                    BigDecimal impliedValuation = totalValue.divide(
-                            BigDecimal.valueOf(context.getTotalSharesFromClass() > 0
-                                    ? context.getTotalSharesFromClass() : 1),
-                            2, RoundingMode.HALF_UP)
-                            .multiply(BigDecimal.valueOf(context.getTotalSharesFromClass() > 0
-                                    ? context.getTotalSharesFromClass() : 1));
-
-                    // Flag if implied pre-money valuation seems inconsistent
-                    if (impliedValuation.compareTo(BigDecimal.ZERO) > 0
-                            && impliedValuation.compareTo(new BigDecimal("100000")) < 0) {
-                        findings.add(Finding.builder()
-                                .company(context.getCompany())
-                                .ruleId(getRuleId())
-                                .category(getCategory())
-                                .severity(Finding.Severity.INFO)
-                                .description(String.format(
-                                        "Round '%s' has an implied total value of ₹%s. " +
-                                        "This seems unusually low — please verify the price per share is correct.",
-                                        roundName, impliedValuation.setScale(0, RoundingMode.HALF_UP)))
-                                .build());
-                    }
-                }
+            if (totalConsideration.compareTo(BigDecimal.ZERO) > 0
+                    && totalConsideration.compareTo(MIN_PLAUSIBLE_RAISE) < 0) {
+                findings.add(Finding.builder()
+                        .company(context.getCompany())
+                        .ruleId(getRuleId())
+                        .category(getCategory())
+                        .severity(Finding.Severity.INFO)
+                        .description(String.format(
+                                "Round '%s' totals ₹%s of consideration across %,d shares. " +
+                                "That is unusually small — verify the price per share and share counts.",
+                                roundName,
+                                totalConsideration.setScale(0, RoundingMode.HALF_UP),
+                                events.stream().mapToLong(EquityEvent::getSharesIssued).sum()))
+                        .build());
             }
         }
 

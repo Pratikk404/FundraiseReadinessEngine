@@ -143,6 +143,66 @@ class ShareClassConsistencyRuleTest {
         }
     }
 
+    @Nested
+    @DisplayName("Undeclared Issued Classes")
+    class UndeclaredIssuedClasses {
+
+        @Test
+        @DisplayName("WARNING when shares are issued under a class no document declares")
+        void warningForUndeclaredIssuedClass() {
+            ComplianceContext context = ComplianceContext.builder()
+                    .company(testCompany)
+                    .equityEvents(List.of(
+                            event(EquityEvent.InstrumentType.COMMON, 7_000_000L),
+                            event(EquityEvent.InstrumentType.PREFERRED_A, 2_000_000L),
+                            event(EquityEvent.InstrumentType.PREFERRED_B, 1_000_000L)
+                    ))
+                    .esopGrants(List.of())
+                    .shareClasses(List.of(
+                            shareClass("Ordinary", 7_000_000L),
+                            shareClass("Preferred_A", 2_000_000L),
+                            shareClass("ESOP Pool", 1_000_000L)
+                    ))
+                    .documents(List.of())
+                    .build();
+
+            List<Finding> findings = rule.evaluate(context);
+
+            Finding reverse = findings.stream()
+                    .filter(f -> f.getSeverity() == Finding.Severity.WARNING)
+                    .filter(f -> f.getDescription().contains("PREFERRED_B"))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError(
+                            "Should flag a class issued with no declared class: " + findings));
+
+            assertTrue(reverse.getDescription().contains("declared in"),
+                    "Should say the class is not declared: " + reverse.getDescription());
+        }
+
+        @Test
+        @DisplayName("ESOP pool declared as a share class is matched, not treated as common equity")
+        void esopPoolClassIsMatched() {
+            ComplianceContext context = ComplianceContext.builder()
+                    .company(testCompany)
+                    .equityEvents(List.of(
+                            event(EquityEvent.InstrumentType.COMMON, 7_000_000L),
+                            event(EquityEvent.InstrumentType.ESOP_POOL, 1_000_000L)
+                    ))
+                    .esopGrants(List.of())
+                    .shareClasses(List.of(
+                            shareClass("Ordinary", 7_000_000L),
+                            shareClass("ESOP Pool", 1_000_000L)
+                    ))
+                    .documents(List.of())
+                    .build();
+
+            List<Finding> findings = rule.evaluate(context);
+
+            assertTrue(findings.isEmpty(),
+                    "A declared ESOP pool should match ESOP_POOL events: " + findings);
+        }
+    }
+
     @Test
     @DisplayName("Rule metadata is correct")
     void ruleMetadata() {

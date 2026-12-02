@@ -210,6 +210,14 @@ public class CapTableParser {
                 .sharesIssued(parseLong(sharesStr))
                 .pricePerShare(priceStr != null ? new BigDecimal(priceStr) : BigDecimal.ZERO)
                 .eventDate(dateStr != null ? parseDate(dateStr) : LocalDate.now())
+                .boardResolutionDate(parseOptionalDate(getColumnValue(values, headerIndex, "Board Resolution Date")))
+                .specialResolutionDate(parseOptionalDate(getColumnValue(values, headerIndex, "Special Resolution Date")))
+                .fundsReceivedDate(parseOptionalDate(getColumnValue(values, headerIndex, "Funds Received Date", "Money Received Date")))
+                .pas3FiledDate(parseOptionalDate(getColumnValue(values, headerIndex, "PAS-3 Date", "PAS3 Date", "PAS-3 Filed")))
+                .mgt14FiledDate(parseOptionalDate(getColumnValue(values, headerIndex, "MGT-14 Date", "MGT14 Date")))
+                .registerEntryDate(parseOptionalDate(getColumnValue(values, headerIndex, "Register Entry Date", "Share Certificate Date")))
+                .fcgprFiledDate(parseOptionalDate(getColumnValue(values, headerIndex, "FC-GPR Date", "FCGPR Date", "FC-GPR Filed")))
+                .nonResidentInvestor(parseResidency(getColumnValue(values, headerIndex, "Non Resident", "Non-Resident", "Investor Residence")))
                 .build();
     }
 
@@ -232,7 +240,43 @@ public class CapTableParser {
                 .sharesIssued(parseLong(sharesStr))
                 .pricePerShare(priceStr != null ? new BigDecimal(priceStr) : BigDecimal.ZERO)
                 .eventDate(dateStr != null ? parseDate(dateStr) : LocalDate.now())
+                .boardResolutionDate(parseOptionalDate(getCellFromHeader(row, headerIndex, "Board Resolution Date")))
+                .specialResolutionDate(parseOptionalDate(getCellFromHeader(row, headerIndex, "Special Resolution Date")))
+                .fundsReceivedDate(parseOptionalDate(getCellFromHeader(row, headerIndex, "Funds Received Date", "Money Received Date")))
+                .pas3FiledDate(parseOptionalDate(getCellFromHeader(row, headerIndex, "PAS-3 Date", "PAS3 Date", "PAS-3 Filed")))
+                .mgt14FiledDate(parseOptionalDate(getCellFromHeader(row, headerIndex, "MGT-14 Date", "MGT14 Date")))
+                .registerEntryDate(parseOptionalDate(getCellFromHeader(row, headerIndex, "Register Entry Date", "Share Certificate Date")))
+                .fcgprFiledDate(parseOptionalDate(getCellFromHeader(row, headerIndex, "FC-GPR Date", "FCGPR Date", "FC-GPR Filed")))
+                .nonResidentInvestor(parseResidency(getCellFromHeader(row, headerIndex, "Non Resident", "Non-Resident", "Investor Residence")))
                 .build();
+    }
+
+    /**
+     * Provenance columns are optional; an absent date means the evidence was not provided.
+     */
+    private LocalDate parseOptionalDate(String dateStr) {
+        return dateStr == null || dateStr.trim().isEmpty() ? null : parseDate(dateStr);
+    }
+
+    /**
+     * Residency drives the FEMA checks. Returning null keeps "not recorded" distinct from "domestic".
+     */
+    private Boolean parseResidency(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+
+        String normalized = value.trim().toLowerCase().replace("_", " ").replace("-", " ");
+
+        if (normalized.contains("non") || normalized.contains("foreign") || normalized.contains("nri")
+                || normalized.equals("true") || normalized.equals("yes") || normalized.equals("y")) {
+            return Boolean.TRUE;
+        }
+        if (normalized.contains("resident") || normalized.contains("domestic")
+                || normalized.equals("false") || normalized.equals("no") || normalized.equals("n")) {
+            return Boolean.FALSE;
+        }
+        return null;
     }
 
     private EquityEvent.InstrumentType parseInstrumentType(String type) {

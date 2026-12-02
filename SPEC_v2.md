@@ -38,7 +38,7 @@ Early-stage Indian founders (pre-seed to Series A) preparing for a fundraise or 
 | # | Failure Pattern | Why it matters | Rule |
 |---|----------------|----------------|------|
 | 1 | **Dilution math errors** | Cumulative equity issuance across funding rounds does not sum to 100%, often from spreadsheet drift or forgotten ESOP top-ups | `DilutionSumRule` |
-| 2 | **Missing or lapsed DPIIT recognition** | Directly affects angel tax exposure under Section 56(2)(viib) — a common last-minute diligence blocker | `DpiitRecognitionRule` |
+| 2 | **Lapsed startup status or missing DPIIT recognition** | Section 56(2)(viib) stops applying to shares issued from 1 April 2024, so this is a lost-relief check (s.140 deduction, s.119 loss carry-forward, Rule 12 ESOP relaxation) plus historical exposure on pre-cutoff rounds | `DpiitRecognitionRule` |
 | 3 | **Informal ESOP promises** | Verbal or emailed option grants never reflected in the actual cap table or board-approved pool | `EsopConsistencyRule` |
 | 4 | **FEMA red flags** | Foreign investment received without correct reporting (FC-GPR filings, sectoral cap checks, pricing guideline compliance) | `FemaPricingRule` |
 | 5 | **Inconsistent share classes** | Rights promised in side letters that contradict the official share class structure in incorporation documents | `ShareClassConsistencyRule` |
@@ -71,7 +71,7 @@ Early-stage Indian founders (pre-seed to Series A) preparing for a fundraise or 
 1. Founder uploads documents (PDF/XLSX/DOCX) via the React dashboard.
 2. Spring Boot API receives the upload, persists metadata to PostgreSQL, and pushes a processing job to a queue.
 3. Node/Express worker consumes the queue: runs OCR/text extraction (Apache Tika / pdf-parse), stores raw extracted text and structured entities in MongoDB.
-4. Spring Boot's rules engine reads the extracted entities from MongoDB, runs DPIIT/FEMA/ESOP/dilution checks, and writes structured findings to PostgreSQL.
+4. Confirmed facts are normalised into PostgreSQL; the Spring Boot rules engine reads only from PostgreSQL (never from raw extracted text), runs the DPIIT/FEMA/ESOP/dilution chains-of-title checks, and writes structured findings and per-rule coverage back to PostgreSQL.
 5. An LLM call (via the ML/AI layer) turns raw rule-engine findings into a readable, categorized gap report.
 6. React dashboard polls/fetches the readiness score and gap report, rendered by category with before/after tracking as issues are resolved.
 
@@ -367,7 +367,7 @@ Five test companies, each designed to trigger specific failure patterns:
 |---------|------|--------|
 | A | **CleanTech Solutions Pvt Ltd** | No issues — baseline/control company |
 | B | **InnovateHub Technologies** | Dilution math sums to 94% (forgot ESOP top-up after Series A) |
-| C | **GreenEnergy India Pvt Ltd** | Missing DPIIT recognition — Section 56(2)(viib) angel tax exposure |
+| C | **GreenEnergy India Pvt Ltd** | Missing DPIIT recognition — lost s.140/ESOP reliefs and possible historical exposure on its pre-April-2024 round |
 | D | **EduLearn Platforms** | Informal ESOP promises (3 verbal grants) not reflected in cap table |
 | E | **FinServ Solutions** | Inconsistent share classes — side letter promises different rights than incorporation docs |
 

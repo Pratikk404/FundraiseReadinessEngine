@@ -186,6 +186,128 @@ class EsopConsistencyRuleTest {
     }
 
     @Test
+    @DisplayName("No grant data is reported as insufficient evidence, not a pass")
+    void reportsMissingGrantRegister() {
+        ComplianceContext context = ComplianceContext.builder()
+                .company(testCompany)
+                .equityEvents(List.of(
+                        event(EquityEvent.InstrumentType.ESOP_POOL, 1_000_000L)
+                ))
+                .esopGrants(List.of())
+                .shareClasses(List.of())
+                .documents(List.of())
+                .build();
+
+        RuleAssessment assessment = rule.assess(context);
+
+        assertEquals(RuleAssessment.Status.INSUFFICIENT_EVIDENCE, assessment.status());
+        assertTrue(assessment.unchecked().stream()
+                        .anyMatch(reason -> reason.contains("ESOP grant register")),
+                "Should name the missing register: " + assessment.unchecked());
+    }
+
+    @Test
+    @DisplayName("Promoter grant without DPIIT recognition is CRITICAL")
+    void promoterGrantWithoutRecognition() {
+        Company notRecognised = Company.builder()
+                .id(java.util.UUID.randomUUID())
+                .name("Not Recognised Ltd")
+                .incorporationDate(LocalDate.of(2023, 1, 1))
+                .dpiitStatus(Company.DpiitStatus.NOT_RECOGNIZED)
+                .build();
+
+        ComplianceContext context = ComplianceContext.builder()
+                .company(notRecognised)
+                .equityEvents(List.of(
+                        event(EquityEvent.InstrumentType.ESOP_POOL, 1_000_000L)
+                ))
+                .esopGrants(List.of(
+                        EsopGrant.builder()
+                                .grantee("Founder")
+                                .shares(100_000L)
+                                .boardApproved(true)
+                                .promoterOrMajorHolder(true)
+                                .build()
+                ))
+                .shareClasses(List.of())
+                .documents(List.of())
+                .build();
+
+        List<Finding> findings = rule.evaluate(context);
+
+        assertTrue(findings.stream()
+                        .anyMatch(f -> f.getSeverity() == Finding.Severity.CRITICAL
+                                && f.getDescription().contains("DPIIT recognition")),
+                "A promoter grant needs the DPIIT relaxation: " + findings);
+    }
+
+    @Test
+    @DisplayName("Promoter grant inside the DPIIT window is permitted, and noted")
+    void promoterGrantInsideWindowIsNoted() {
+        Company recognised = Company.builder()
+                .id(java.util.UUID.randomUUID())
+                .name("Recognised Ltd")
+                .incorporationDate(LocalDate.of(2023, 1, 1))
+                .dpiitStatus(Company.DpiitStatus.RECOGNIZED)
+                .dpiitRecognitionDate(LocalDate.of(2023, 2, 1))
+                .build();
+
+        ComplianceContext context = ComplianceContext.builder()
+                .company(recognised)
+                .equityEvents(List.of(
+                        event(EquityEvent.InstrumentType.ESOP_POOL, 1_000_000L)
+                ))
+                .esopGrants(List.of(
+                        EsopGrant.builder()
+                                .grantee("Founder")
+                                .shares(100_000L)
+                                .boardApproved(true)
+                                .promoterOrMajorHolder(true)
+                                .build()
+                ))
+                .shareClasses(List.of())
+                .documents(List.of())
+                .build();
+
+        List<Finding> findings = rule.evaluate(context);
+
+        assertTrue(findings.stream()
+                        .anyMatch(f -> f.getSeverity() == Finding.Severity.INFO
+                                && f.getDescription().contains("Rule 12 permits")),
+                "Should note that the relaxation covers this grant: " + findings);
+        assertTrue(findings.stream().noneMatch(f -> f.getSeverity() == Finding.Severity.CRITICAL),
+                "Should not be a breach while inside the window: " + findings);
+    }
+
+    @Test
+    @DisplayName("Vesting sooner than one year after grant is a WARNING")
+    void shortVestingWarns() {
+        ComplianceContext context = ComplianceContext.builder()
+                .company(testCompany)
+                .equityEvents(List.of(
+                        event(EquityEvent.InstrumentType.ESOP_POOL, 1_000_000L)
+                ))
+                .esopGrants(List.of(
+                        EsopGrant.builder()
+                                .grantee("Engineer")
+                                .shares(100_000L)
+                                .boardApproved(true)
+                                .grantDate(LocalDate.of(2024, 1, 1))
+                                .vestingDate(LocalDate.of(2024, 6, 1))
+                                .build()
+                ))
+                .shareClasses(List.of())
+                .documents(List.of())
+                .build();
+
+        List<Finding> findings = rule.evaluate(context);
+
+        assertTrue(findings.stream()
+                        .anyMatch(f -> f.getDescription().contains("one year")),
+                "Rule 12(6)(a) sets a one-year minimum: " + findings);
+    }
+
+    @Test
     @DisplayName("Rule metadata is correct")
     void ruleMetadata() {
         assertEquals("ESOP_CONSISTENCY", rule.getRuleId());

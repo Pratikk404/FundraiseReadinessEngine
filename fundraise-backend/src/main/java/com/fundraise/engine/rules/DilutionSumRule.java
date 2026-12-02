@@ -42,6 +42,17 @@ public class DilutionSumRule implements ComplianceRule {
     }
 
     @Override
+    public List<String> uncheckedInputs(ComplianceContext context) {
+        List<String> unchecked = new ArrayList<>();
+        if (context.getEquityEvents() == null || context.getEquityEvents().isEmpty()) {
+            unchecked.add("Cap table equity events — no issuance data was provided, so the 100% test could not run");
+        } else if (context.getTotalSharesFromClass() <= 0) {
+            unchecked.add("Authorised capital by share class — without it the issued total cannot be compared to 100%");
+        }
+        return unchecked;
+    }
+
+    @Override
     public List<Finding> evaluate(ComplianceContext context) {
         List<Finding> findings = new ArrayList<>();
 
@@ -68,25 +79,8 @@ public class DilutionSumRule implements ComplianceRule {
             }
         }
 
-        // Check for ESOP promises not reflected in cap table
-        long informalEsop = context.getInformalEsopGrants().size();
-        if (informalEsop > 0) {
-            long informalShares = context.getInformalEsopGrants().stream()
-                    .mapToLong(g -> g.getShares())
-                    .sum();
-
-            findings.add(Finding.builder()
-                    .company(context.getCompany())
-                    .ruleId(getRuleId())
-                    .category(getCategory())
-                    .severity(Finding.Severity.WARNING)
-                    .description(String.format(
-                            "%d informal ESOP grant(s) totaling %,d shares are not reflected in the cap table. " +
-                            "These promises must be formalized before fundraise.",
-                            informalEsop, informalShares))
-                    .build());
-        }
-
+        // ESOP grants are deliberately not reported here: EsopConsistencyRule owns that finding, and
+        // reporting it twice deducted points in two categories for a single issue.
         return findings;
     }
 }

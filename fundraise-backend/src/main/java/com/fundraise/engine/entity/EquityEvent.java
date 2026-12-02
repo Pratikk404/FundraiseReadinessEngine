@@ -36,8 +36,45 @@ public class EquityEvent {
 
     private BigDecimal pricePerShare;
 
+    /**
+     * The allotment/issue date for an issuance event. This is the statutory date the PAS-3, MGT-14 and
+     * FC-GPR deadlines run from.
+     */
     @Column(nullable = false)
     private LocalDate eventDate;
+
+    // ---------------------------------------------------------------------------------------------
+    // Provenance chain: authority, money, allotment, record.
+    // Every field is optional because a missing date means the evidence was not provided, not that the
+    // step never happened. A rule reports the absence as insufficient evidence rather than a breach.
+    // ---------------------------------------------------------------------------------------------
+
+    /** Board resolution authorising the allotment. */
+    private LocalDate boardResolutionDate;
+
+    /** Shareholder special resolution, needed for private placements and ESOP schemes. */
+    private LocalDate specialResolutionDate;
+
+    /** Date the consideration was received. Private placement allotment must follow receipt of funds. */
+    private LocalDate fundsReceivedDate;
+
+    /** Date the return of allotment (PAS-3) was filed with the registrar. */
+    private LocalDate pas3FiledDate;
+
+    /** Date the special resolution (MGT-14) was filed with the registrar. */
+    private LocalDate mgt14FiledDate;
+
+    /** Date the allottee was entered in the register of members or the certificate was issued. */
+    private LocalDate registerEntryDate;
+
+    /** Date the FC-GPR was filed with the RBI. Only relevant where the allottee is non-resident. */
+    private LocalDate fcgprFiledDate;
+
+    /**
+     * Whether the allottee is a non-resident. Null means residency was never recorded, which is not the
+     * same as domestic and must not be treated as a pass by the FEMA checks.
+     */
+    private Boolean nonResidentInvestor;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "source_document_id")

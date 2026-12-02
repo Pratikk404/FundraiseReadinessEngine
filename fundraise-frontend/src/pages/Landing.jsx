@@ -228,7 +228,7 @@ export default function Landing() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { icon: BarChart3, title: 'Dilution Math', desc: 'Verifies total equity sums to exactly 100% across all funding rounds', color: 'indigo' },
-              { icon: Shield, title: 'DPIIT Recognition', desc: 'Checks Section 56(2)(viib) angel tax exposure and recognition validity', color: 'purple' },
+              { icon: Shield, title: 'DPIIT Recognition', desc: 'Checks startup status, the reliefs recognition unlocks, and pre-2024 angel tax exposure', color: 'purple' },
               { icon: CheckCircle2, title: 'ESOP Consistency', desc: 'Cross-references informal promises against board-approved cap table', color: 'cyan' },
               { icon: FileSearch, title: 'Share Classes', desc: 'Validates share class consistency between incorporation docs and events', color: 'emerald' },
               { icon: Zap, title: 'Valuation Check', desc: 'Verifies price per share aligns with declared round valuation', color: 'amber' },

@@ -4,9 +4,11 @@ import com.fundraise.engine.dto.FindingDto;
 import com.fundraise.engine.entity.Company;
 import com.fundraise.engine.entity.Finding;
 import com.fundraise.engine.entity.ReadinessScore;
+import com.fundraise.engine.entity.RuleCoverage;
 import com.fundraise.engine.entity.User;
 import com.fundraise.engine.repository.FindingRepository;
 import com.fundraise.engine.repository.ReadinessScoreRepository;
+import com.fundraise.engine.repository.RuleCoverageRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,6 +33,8 @@ public class GapReportService {
 
     private final FindingRepository findingRepository;
     private final ReadinessScoreRepository readinessScoreRepository;
+    private final RuleCoverageRepository ruleCoverageRepository;
+    private final CoverageService coverageService;
     private final CompanyService companyService;
 
     @Value("${app.llm.api-key:}")
@@ -52,6 +56,7 @@ public class GapReportService {
         List<ReadinessScore> scores = readinessScoreRepository
                 .findByCompanyIdOrderByComputedAtDesc(companyId);
         boolean hasRun = !scores.isEmpty();
+        List<RuleCoverage> coverageRows = ruleCoverageRepository.findByCompanyIdOrderByIdAsc(companyId);
 
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("companyId", companyId);
@@ -60,6 +65,7 @@ public class GapReportService {
         report.put("hasRun", hasRun);
         report.put("lastCheckedAt", hasRun ? scores.get(0).getComputedAt() : null);
         report.put("totalFindings", findings.size());
+        report.put("coverage", coverageService.summarise(coverageRows));
 
         // Severity summary
         Map<String, Long> severitySummary = findings.stream()
@@ -97,7 +103,7 @@ public class GapReportService {
 
         // Generate narrative
         String narrative = hasRun
-                ? generateNarrative(company, findings)
+                ? generateNarrative(company, findings) + coverageSection(coverageRows)
                 : "# Compliance Gap Report\n\n**Company:** " + company.getName()
                         + "\n\n## Not checked yet\n\n"
                         + "Run a compliance check on this company to generate findings and a readiness score.";
@@ -114,12 +120,16 @@ public class GapReportService {
         String readiness;
         if (!hasRun) {
             readiness = "NOT_CHECKED";
-        } else if (criticalCount == 0 && warningCount == 0) {
-            readiness = "READY";
-        } else if (criticalCount == 0) {
-            readiness = "NEAR_READY";
-        } else {
+        } else if (criticalCount > 0) {
             readiness = "NOT_READY";
+        } else if (warningCount > 0) {
+            readiness = "NEAR_READY";
+        } else if (coverageService.hasGaps(coverageRows)) {
+            // Nothing was found wrong in what ran, but not everything ran: refusing to call that ready
+            // is the whole point of the coverage section.
+            readiness = "READY_WITH_GAPS";
+        } else {
+            readiness = "READY";
         }
         report.put("readiness", readiness);
 
@@ -261,10 +271,42 @@ public class GapReportService {
         return sb.toString();
     }
 
+    /**
+     * Appended to every narrative, LLM-written or not, so a generated summary cannot omit the gaps.
+     */
+    private String coverageSection(List<RuleCoverage> rows) {
+        if (rows.isEmpty()) {
+            return "";
+        }
+
+        long checkedCount = rows.stream()
+                .filter(row -> row.getStatus() != RuleCoverage.Status.INSUFFICIENT_EVIDENCE)
+                .count();
+        List<RuleCoverage> gaps = rows.stream()
+                .filter(row -> row.getStatus() == RuleCoverage.Status.INSUFFICIENT_EVIDENCE)
+                .toList();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("\n\n## Coverage\n\n");
+        sb.append(String.format("Checked %d of %d rules.%n", checkedCount, rows.size()));
+
+        if (gaps.isEmpty()) {
+            sb.append("\nEvery rule had the data it needed.\n");
+        } else {
+            sb.append("\nNot checked, and why — an absent finding here is not a pass:\n\n");
+            for (RuleCoverage gap : gaps) {
+                sb.append("- **").append(gap.getRuleId()).append("** — ")
+                        .append(gap.getReason()).append("\n");
+            }
+        }
+
+        return sb.toString();
+    }
+
     private String getActionForRule(String ruleId) {
         return switch (ruleId) {
             case "DILUTION_SUM_100" -> "Reconcile your cap table so total equity sums to exactly 100%";
-            case "DPIIT_RECOGNITION" -> "Apply for DPIIT recognition at startupindia.gov.in";
+            case "DPIIT_RECOGNITION" -> "Confirm DPIIT status and check pre-April-2024 rounds for exemption evidence";
             case "ESOP_CONSISTENCY" -> "Formalize all ESOP promises with board resolutions and update the cap table";
             case "SHARE_CLASS_CONSISTENCY" -> "Align share classes between incorporation docs and cap table";
             case "VALUATION_CONSISTENCY" -> "Verify price per share matches declared round valuation";
@@ -279,6 +321,7 @@ public class GapReportService {
             case "ESOP" -> "👥 ESOP";
             case "SHARE_STRUCTURE" -> "📋 Share Structure";
             case "VALUATION" -> "💰 Valuation";
+            case "FEMA" -> "🛂 FEMA Reporting";
             default -> category;
         };
     }

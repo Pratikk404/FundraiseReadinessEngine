@@ -31,7 +31,7 @@ public class ComplianceController {
     private final FindingGuideService findingGuideService;
 
     @PostMapping("/check/{companyId}")
-    @Operation(summary = "Run compliance check", description = "Execute all 5 compliance rules against the company's documents and data. Returns findings and readiness scores.")
+    @Operation(summary = "Run compliance check", description = "Execute all 7 compliance rules against the company's data. Returns findings, readiness scores, per-rule coverage, and the legal basis each rule was written against.")
     public ResponseEntity<Map<String, Object>> runComplianceCheck(
             @PathVariable UUID companyId,
             @AuthenticationPrincipal User user) {

@@ -29,10 +29,18 @@ This tool does the opposite: it ingests real documents and checks them against t
 | Rule | What It Catches |
 |------|----------------|
 | **Dilution Sum** | Total equity across all events doesn't sum to 100% |
-| **DPIIT Recognition** | Missing or lapsed DPIIT status — Section 56(2)(viib) angel tax exposure |
-| **ESOP Consistency** | Informal option grants not reflected in cap table or board-approved pool |
-| **Share Class Consistency** | Rights in side letters contradict incorporation documents |
-| **Valuation Consistency** | Price per share doesn't align with declared round valuation |
+| **Startup Status & DPIIT** | Startup window expired or recognition missing — lost s.140/ESOP reliefs, plus possible angel tax exposure on rounds priced before 1 April 2024 |
+| **Allotment Provenance** | An allotment with no board authority, no receipt of funds, a late PAS-3 or MGT-14, or a filing dated out of order |
+| **ESOP Consistency** | Informal grants, pool overflow, promoter/>10% grants without DPIIT cover, vesting under a year |
+| **Share Class Consistency** | A class declared but never issued, or shares issued under a class the documents never authorised |
+| **Valuation Consistency** | A priced round with a zero or negative price, or implausibly small consideration |
+| **FEMA (FC-GPR)** | Shares issued to a non-resident without an on-time FC-GPR filing |
+
+`Dilution Sum` and `Allotment Provenance` share the cap table category; FEMA carries its own.
+
+The chain-of-title check reads up to eight optional facts per allotment — board resolution, special resolution, funds received, PAS-3, MGT-14, register entry, FC-GPR and investor residency. They arrive as extra cap-table columns (`Board Resolution Date`, `PAS-3 Date`, `Non Resident`, …) or through document upload. Where a date is missing the rule abstains rather than failing, and the report lists it under Coverage.
+
+Every run also reports its **coverage**: which rules ran, and which could not check the data they needed. A rule that lacks the evidence abstains (`INSUFFICIENT_EVIDENCE`) instead of passing silently, and the report lists what was not checked — so an absence of findings is never mistaken for a clean bill of health.
 
 Each finding comes with **fix-it guidance**: why it matters, step-by-step fix instructions, what good looks like, effort level (quick fix / moderate / needs advisor), and related cases from other companies.
 
@@ -68,7 +76,7 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
 - **Email:** Spring Mail (async notifications, verification, password reset)
 - **Build:** Maven (backend), npm (frontend + worker)
 - **DevOps:** Docker Compose, GitHub Actions CI, Railway (backend), Vercel (frontend)
-- **Testing:** JUnit 5 (56 tests), Mockito
+- **Testing:** JUnit 5 (82 tests), Mockito
 
 ## Getting Started
 
@@ -151,12 +159,12 @@ docker-compose up -d
 ### Compliance
 | Method | Endpoint | Auth | Description |
 |--------|----------|:----:|-------------|
-| `POST` | `/api/compliance/check/:companyId` | ✅ | Run full compliance check |
+| `POST` | `/api/compliance/check/:companyId` | ✅ | Run full check — findings, scores, coverage, rule versions |
 | `GET` | `/api/compliance/findings/:companyId` | ✅ | Get findings (optional `?category=` filter) |
 | `GET` | `/api/compliance/scores/:companyId` | ✅ | Get latest readiness scores |
 | `GET` | `/api/compliance/scores/:companyId/history` | ✅ | Score history (before/after) |
 | `PUT` | `/api/compliance/findings/:id/resolve` | ✅ | Mark finding as resolved |
-| `GET` | `/api/compliance/report/:companyId` | ✅ | Gap report (LLM-powered) |
+| `GET` | `/api/compliance/report/:companyId` | ✅ | Gap report with coverage section (LLM-powered) |
 | `GET` | `/api/compliance/report/:companyId/pdf` | ✅ | Printable HTML report |
 | `GET` | `/api/compliance/guides` | ✅ | All fix-it guides |
 | `GET` | `/api/compliance/guides/:ruleId` | ✅ | Fix guide for a specific rule |
@@ -208,7 +216,8 @@ The app auto-seeds 5 synthetic companies on first run:
 |---------|-------------|
 | CleanTech Solutions | No issues (baseline) |
 | InnovateHub Technologies | Dilution sums to 94% |
-| GreenEnergy India | Missing DPIIT recognition |
+| GreenEnergy India | Missing DPIIT recognition; no allotment provenance recorded (coverage gap) |
+| InnovateHub Technologies | Also has a non-resident round with a late PAS-3 and no FC-GPR on record |
 | EduLearn Platforms | 3 informal ESOP grants |
 | FinServ Solutions | Inconsistent share classes |
 
@@ -260,7 +269,7 @@ FundraiseReadinessEngine/
 │       │   ├── dto/                # Request/response DTOs
 │       │   ├── entity/             # JPA entities (User with plan/verification, Company, etc.)
 │       │   ├── repository/         # Spring Data repos
-│       │   ├── rules/              # 5 compliance rules
+│       │   ├── rules/              # 7 compliance rules + per-rule assessment
 │       │   ├── security/           # JWT filter + util
 │       │   └── service/            # Business logic (Auth, Profile, Company, Compliance, Document, Email, Admin, GapReport, PdfExport, Stripe)
 │       │       └── parser/         # CSV/XLSX parser
@@ -334,6 +343,8 @@ The frontend uses Vite and reads API base URL from the proxy config. No addition
 - [x] **Phase 7:** Email verification, password reset, profile settings, Stripe pricing
 - [x] **Phase 8:** Fix-it guidance system (per-finding step-by-step fix instructions, effort levels, related cases)
 - [x] **Phase 8.5:** Security hardening — ownership checks, DTO-only responses, admin role guard, prod-safe seeding and JWT validation
+- [x] **Phase 8.8:** Chain of title — per-allotment authority, money, filing and register dates with PAS-3/MGT-14 deadline checks; FEMA FC-GPR timing; ESOP promoter, vesting and scheme checks; new document types (PAS-3, MGT-14, FC-GPR, SH-6, valuation report, DPIIT certificate, ESOP scheme)
+- [x] **Phase 8.7:** Honest output — per-rule pass/fail/abstain outcomes, a persisted coverage section in the report and PDF, weighted category scoring, and corrected DPIIT (post-abolition), share-class, and valuation rules
 - [x] **Phase 8.6:** Reliability and SEO pass — latest-per-category score queries, repaired document worker, enforced CI checks, per-route metadata/sitemap/404 page, lazy-loaded routes, and empty-state fixes for upload/dashboard/report
 - [ ] **Phase 9:** Deploy to Railway (backend) + Vercel (frontend) — blocked on database migrations and production database URL handling
 

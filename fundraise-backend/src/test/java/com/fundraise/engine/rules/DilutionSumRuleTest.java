@@ -160,12 +160,12 @@ class DilutionSumRuleTest {
     }
 
     @Nested
-    @DisplayName("Informal ESOP Detection")
-    class InformalEsopDetection {
+    @DisplayName("ESOP Separation")
+    class EsopSeparation {
 
         @Test
-        @DisplayName("WARNING finding when informal ESOP grants exist")
-        void warningFindingForInformalEsopGrants() {
+        @DisplayName("Does not report informal ESOP grants — the ESOP rule owns that finding")
+        void doesNotDuplicateEsopFindings() {
             ComplianceContext context = ComplianceContext.builder()
                     .company(testCompany)
                     .equityEvents(List.of(
@@ -190,44 +190,30 @@ class DilutionSumRuleTest {
 
             List<Finding> findings = rule.evaluate(context);
 
-            // Should have the informal ESOP finding (WARNING)
-            long warningCount = findings.stream()
-                    .filter(f -> f.getSeverity() == Finding.Severity.WARNING)
-                    .count();
-            assertEquals(1, warningCount, "Should have exactly 1 WARNING for informal ESOP");
-            assertTrue(findings.get(0).getDescription().contains("300,000"),
-                    "Description should mention the share count");
+            assertTrue(findings.isEmpty(),
+                    "Dilution should stay arithmetic-only; a single issue should not deduct twice");
         }
+    }
+
+    @Nested
+    @DisplayName("Coverage")
+    class Coverage {
 
         @Test
-        @DisplayName("No informal ESOP finding when all grants are board-approved")
-        void noInformalEsopFindingWhenAllApproved() {
+        @DisplayName("Reports the missing authorised capital instead of silently passing")
+        void reportsMissingShareClassData() {
             ComplianceContext context = ComplianceContext.builder()
                     .company(testCompany)
-                    .equityEvents(List.of(
-                            event(EquityEvent.InstrumentType.COMMON, 7_000_000L),
-                            event(EquityEvent.InstrumentType.PREFERRED_A, 2_000_000L),
-                            event(EquityEvent.InstrumentType.ESOP_POOL, 1_000_000L)
-                    ))
-                    .esopGrants(List.of(
-                            EsopGrant.builder()
-                                    .grantee("Engineer")
-                                    .shares(100_000L)
-                                    .boardApproved(true)
-                                    .build()
-                    ))
-                    .shareClasses(List.of(
-                            shareClass("Ordinary", 7_000_000L),
-                            shareClass("Preferred_A", 2_000_000L),
-                            shareClass("ESOP Pool", 1_000_000L)
-                    ))
+                    .equityEvents(List.of(event(EquityEvent.InstrumentType.COMMON, 5_000_000L)))
+                    .esopGrants(List.of())
+                    .shareClasses(List.of())
                     .documents(List.of())
                     .build();
 
-            List<Finding> findings = rule.evaluate(context);
+            RuleAssessment assessment = rule.assess(context);
 
-            assertTrue(findings.isEmpty(),
-                    "Should have no findings when all ESOP grants are board-approved");
+            assertEquals(RuleAssessment.Status.INSUFFICIENT_EVIDENCE, assessment.status());
+            assertTrue(assessment.unchecked().stream().anyMatch(r -> r.contains("Authorised capital")));
         }
     }
 

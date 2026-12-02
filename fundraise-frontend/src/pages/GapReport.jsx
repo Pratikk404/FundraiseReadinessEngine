@@ -38,6 +38,7 @@ export default function GapReport() {
   const readinessConfig = {
     READY: { bg: 'bg-green-500/10', text: 'text-green-400', border: 'border-green-500/20', label: '✅ Ready for Fundraise', gradient: 'from-green-500 to-emerald-500' },
     NEAR_READY: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20', label: '⚠️ Near Ready', gradient: 'from-amber-500 to-yellow-500' },
+    READY_WITH_GAPS: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20', label: '⚠️ Ready as far as checked', gradient: 'from-amber-500 to-orange-500' },
     NOT_READY: { bg: 'bg-red-500/10', text: 'text-red-400', border: 'border-red-500/20', label: '❌ Not Ready', gradient: 'from-red-500 to-rose-500' },
     NOT_CHECKED: { bg: 'bg-gray-500/10', text: 'text-gray-500', border: 'border-gray-400/20', label: '⏳ Not checked yet', gradient: 'from-gray-500 to-slate-500' },
   }
@@ -138,6 +139,28 @@ export default function GapReport() {
           </motion.div>
         ))}
       </div>
+
+      {/* Coverage — what was not checked */}
+      {report?.coverage?.notChecked?.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card p-6 mb-8 border-l-4 border-amber-400"
+        >
+          <h2 className="text-lg font-semibold text-gray-900 mb-2">🔍 What this report did not check</h2>
+          <p className="text-sm text-gray-600 mb-4">
+            Checked {report.coverage.checkedCount} of {report.coverage.rulesRun} checks. The rest could not
+            run because the data below is missing — no finding there is not a pass.
+          </p>
+          <ul className="space-y-2">
+            {report.coverage.notChecked.map((gap) => (
+              <li key={gap.ruleId} className="text-sm text-gray-600">
+                <span className="font-semibold text-gray-900">{gap.ruleId}</span> — {gap.reason}
+              </li>
+            ))}
+          </ul>
+        </motion.div>
+      )}
 
       {/* Priority Actions */}
       {report?.priorityActions?.length > 0 && (
@@ -353,6 +376,6 @@ function Narrative({ text }) {
 }
 
 function formatCategory(category) {
-  const icons = { CAP_TABLE: '📊', DPIIT: '🏛️', ESOP: '👥', SHARE_STRUCTURE: '📋', VALUATION: '💰' }
+  const icons = { CAP_TABLE: '📊', DPIIT: '🏛️', ESOP: '👥', SHARE_STRUCTURE: '📋', VALUATION: '💰', FEMA: '🛂' }
   return `${icons[category] || ''} ${category.replace(/_/g, ' ')}`
 }

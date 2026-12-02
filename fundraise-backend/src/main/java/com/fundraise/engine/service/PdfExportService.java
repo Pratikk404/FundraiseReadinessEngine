@@ -2,8 +2,10 @@ package com.fundraise.engine.service;
 
 import com.fundraise.engine.entity.Company;
 import com.fundraise.engine.entity.Finding;
+import com.fundraise.engine.entity.RuleCoverage;
 import com.fundraise.engine.entity.User;
 import com.fundraise.engine.repository.FindingRepository;
+import com.fundraise.engine.repository.RuleCoverageRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,8 @@ public class PdfExportService {
 
     private final CompanyService companyService;
     private final FindingRepository findingRepository;
+    private final RuleCoverageRepository ruleCoverageRepository;
+    private final CoverageService coverageService;
 
     /**
      * Generate HTML report that can be printed to PDF
@@ -42,13 +46,18 @@ public class PdfExportService {
         long warningCount = unresolved.stream()
                 .filter(f -> f.getSeverity() == Finding.Severity.WARNING).count();
 
+        List<RuleCoverage> coverageRows = ruleCoverageRepository.findByCompanyIdOrderByIdAsc(companyId);
+        boolean hasGaps = coverageService.hasGaps(coverageRows);
+
         String readiness;
-        if (criticalCount == 0 && warningCount == 0) {
-            readiness = "<span style=\"color:#16a34a\">✅ READY FOR FUNDRAISE</span>";
-        } else if (criticalCount == 0) {
-            readiness = "<span style=\"color:#ca8a04\">⚠️ NEAR READY</span>";
-        } else {
+        if (criticalCount > 0) {
             readiness = "<span style=\"color:#dc2626\">❌ NOT READY</span>";
+        } else if (warningCount > 0) {
+            readiness = "<span style=\"color:#ca8a04\">⚠️ NEAR READY</span>";
+        } else if (hasGaps) {
+            readiness = "<span style=\"color:#ca8a04\">⚠️ READY AS FAR AS CHECKED</span>";
+        } else {
+            readiness = "<span style=\"color:#16a34a\">✅ READY FOR FUNDRAISE</span>";
         }
 
         Map<String, List<Finding>> byCategory = unresolved.stream()
@@ -165,6 +174,34 @@ public class PdfExportService {
             html.append("</ol></div>");
         }
 
+        // Coverage — what this report did not check
+        if (!coverageRows.isEmpty()) {
+            long checkedCount = coverageRows.stream()
+                    .filter(row -> row.getStatus() != RuleCoverage.Status.INSUFFICIENT_EVIDENCE)
+                    .count();
+            List<RuleCoverage> gaps = coverageRows.stream()
+                    .filter(row -> row.getStatus() == RuleCoverage.Status.INSUFFICIENT_EVIDENCE)
+                    .toList();
+
+            html.append("<h2>Coverage</h2>");
+            html.append(String.format("<p>Checked %d of %d rules.</p>", checkedCount, coverageRows.size()));
+
+            if (gaps.isEmpty()) {
+                html.append("<p>Every rule had the data it needed.</p>");
+            } else {
+                html.append("""
+                        <div class="finding finding-warning">
+                            <div class="finding-rule">Not checked, and why</div>
+                            <div class="finding-desc"><ul>
+                        """);
+                for (RuleCoverage gap : gaps) {
+                    html.append(String.format("<li><strong>%s</strong> — %s</li>",
+                            gap.getRuleId(), gap.getReason()));
+                }
+                html.append("</ul></div></div>");
+            }
+        }
+
         // Footer
         html.append("""
                 <div class="footer">
@@ -180,7 +217,7 @@ public class PdfExportService {
     private String getActionForRule(String ruleId) {
         return switch (ruleId) {
             case "DILUTION_SUM_100" -> "Reconcile your cap table so total equity sums to exactly 100%";
-            case "DPIIT_RECOGNITION" -> "Apply for DPIIT recognition at startupindia.gov.in";
+            case "DPIIT_RECOGNITION" -> "Confirm DPIIT status and check pre-April-2024 rounds for exemption evidence";
             case "ESOP_CONSISTENCY" -> "Formalize all ESOP promises with board resolutions";
             case "SHARE_CLASS_CONSISTENCY" -> "Align share classes between incorporation docs and cap table";
             case "VALUATION_CONSISTENCY" -> "Verify price per share matches declared round valuation";
@@ -195,6 +232,7 @@ public class PdfExportService {
             case "ESOP" -> "👥 ESOP";
             case "SHARE_STRUCTURE" -> "📋 Share Structure";
             case "VALUATION" -> "💰 Valuation";
+            case "FEMA" -> "🛂 FEMA Reporting";
             default -> category;
         };
     }

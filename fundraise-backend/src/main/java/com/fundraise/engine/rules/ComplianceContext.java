@@ -75,13 +75,14 @@ public class ComplianceContext {
     }
 
     /**
-     * Check if company has foreign investment documents
+     * True when at least one priced issuance is recorded against a non-resident investor.
+     *
+     * A preference round is not foreign investment by itself — treating PREFERRED_A as foreign was
+     * wrong. Unknown residency (null) is not treated as domestic either; it is a coverage gap.
      */
-    public boolean hasForeignInvestment() {
+    public boolean hasKnownNonResidentIssuance() {
         return equityEvents.stream()
-                .anyMatch(e -> e.getInstrumentType() == EquityEvent.InstrumentType.PREFERRED_A
-                        || e.getInstrumentType() == EquityEvent.InstrumentType.PREFERRED_B
-                        || e.getInstrumentType() == EquityEvent.InstrumentType.CONVERTIBLE_NOTE
-                        || e.getInstrumentType() == EquityEvent.InstrumentType.SAFE);
+                .anyMatch(e -> Boolean.TRUE.equals(e.getNonResidentInvestor())
+                        && e.getInstrumentType() != EquityEvent.InstrumentType.ESOP_POOL);
     }
 }

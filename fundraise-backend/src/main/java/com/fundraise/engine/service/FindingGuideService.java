@@ -52,21 +52,21 @@ public class FindingGuideService {
 
             FindingGuide.builder()
                 .ruleId("DPIIT_RECOGNITION")
-                .whyItMatters("DPIIT recognition is required to claim angel tax exemption under Section 56(2)(viib) of the Income Tax Act. Without it, any investment above fair market value is taxed as income — this can add crores to your tax liability and is a deal-killer for most investors.")
+                .whyItMatters("Angel tax under Section 56(2)(viib) no longer applies to shares issued on or after 1 April 2024, so a missing certificate is not a blocker for a current round. Recognition still carries real value: the 100% profit deduction under s.140, the relaxed loss carry-forward under s.119, the ESOP relaxation for promoters and holders above 10%, and Seed Fund and IPR benefits. Rounds priced before 1 April 2024 are different — the old provision still governs those, and an assessment notice can still be issued, so the exemption evidence for them matters.")
                 .howToFix(List.of(
-                    "Check if your company is registered on the DPIIT Startup India portal (https://www.startupindia.gov.in)",
-                    "If not registered: apply for DPIIT recognition through the Startup India portal — you need Certificate of Incorporation, PAN, and a brief description of your innovation",
-                    "Processing time is typically 2-4 weeks",
-                    "Once recognized, ensure your recognition certificate is up to date and not lapsed",
-                    "If recognition has lapsed: reapply through the portal with updated documents",
-                    "After recognition, file for angel tax exemption under Section 56(2)(viib) before receiving investment"
+                    "Confirm your status on the DPIIT Startup India portal (https://www.startupindia.gov.in) and record the certificate date on the company profile",
+                    "If not recognised and you want the s.140 deduction, s.119 relief or the ESOP relaxation: apply with your Certificate of Incorporation, PAN and a note on your innovation — recognition typically takes 2-4 weeks",
+                    "For the s.140 profit deduction you also need a Certificate of Eligibility from the Inter-Ministerial Board, and the company must be incorporated between 1 April 2016 and 31 March 2030",
+                    "Check the ten-year window: startup status runs from incorporation, not from the date of recognition",
+                    "For each round priced before 1 April 2024, confirm the exemption evidence: DPIIT recognition on the issue date, Form 2 filed for that round, a valuer's report, and the ₹25 crore capital ceiling",
+                    "Search your records for any notice under s.142(1) or s.148 covering those years, and have an advisor review the exposure"
                 ))
-                .whatGoodLooksLike("Your company has active DPIIT recognition, the certificate is valid, and you've applied for angel tax exemption under Section 56(2)(viib).")
+                .whatGoodLooksLike("Recognition status and certificate date are recorded, the ten-year window is tracked from incorporation, and for every pre-April-2024 round the exemption evidence — recognition on the issue date, Form 2, valuer's report — is on file.")
                 .effortLevel(FindingGuide.EffortLevel.NEEDS_ADVISOR)
                 .estimatedTime("3-4 weeks")
                 .needsAdvisor(true)
                 .relatedCases(List.of(
-                    "GreenEnergy India was missing DPIIT recognition — they applied through Startup India portal, received recognition in 3 weeks, then proceeded with their angel round"
+                    "GreenEnergy India was missing DPIIT recognition — they applied through the Startup India portal, received recognition in 3 weeks, then confirmed the evidence for their early-2024 angel round"
                 ))
                 .build(),
 
