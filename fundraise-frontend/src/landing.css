@@ -1,7 +1,7 @@
-/* Hallmark · shape: the job played as paperwork · genre: modern-minimal · theme: Coral (deal 1/3, seed fundraise-compliance-readiness-check-7941·66e9730b·2026-12-02·r0) · redesign: full
+/* Design notes · shape: the job played as paperwork · genre: modern-minimal · theme: Coral (deal 1/3, seed fundraise-compliance-readiness-check-7941·66e9730b·2026-12-02·r0) · redesign: full
  * hero: Stage — the head on the left, the allotment sheet on felt at the right · nav: edge-aligned wordmark and one action · footer: a mast, the wordmark over the links · imagery: none, the report is built in CSS · signature: the gap report on the desk with "Not ready" pressed into the stock
  * axes: light/grotesk-sans/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P pass · H pass · E pass · S pass · R pass · V pass · weakest: one object carries the hero, answered by the score slip set behind the sheet and the pressed outcome on it
+/* Design critique: P pass · H pass · E pass · S pass · R pass · V pass · weakest: one object carries the hero, answered by the score slip set behind the sheet and the pressed outcome on it
  * waive F4: two filled controls — the felt desk and the ink board each need a legible button on their own ground
  * answered 25: the closing letter's measure set at 46ch */
 

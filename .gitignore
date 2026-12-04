@@ -39,7 +39,7 @@ uploads/
 *.mv.db
 *.trace.db
 
-# Agent tooling and design-run scratch
+# Local agent tooling and design scratch (never tracked)
 .agents/
 .hallmark/
 skills-lock.json

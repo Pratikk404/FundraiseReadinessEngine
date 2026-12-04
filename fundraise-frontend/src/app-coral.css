@@ -1,7 +1,7 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Coral · redesign: full, scope app
+/* Design notes · shape: app screen · genre: modern-minimal · theme: Coral · redesign: full, scope app
  * screens: dashboard (companies ledger) · gap report (the report as a sheet) · states: loading, empty, error, full
  * axes: light/grotesk-sans/warm · posture: restrained · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P pass · H pass · E pass · S pass · R pass · V pass · weakest: an app screen can turn into rows on paper and nothing else, answered by the desk ground under the report and the pressed readiness stamp */
+/* Design critique: P pass · H pass · E pass · S pass · R pass · V pass · weakest: an app screen can turn into rows on paper and nothing else, answered by the desk ground under the report and the pressed readiness stamp */
 
 /* ---------------------------------------------------------
    The signed-in shell. Scoped to .c-shell so the marketing
