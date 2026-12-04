@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.svg" alt="FundraiseReady — compliance diagnostic" width="440" />
+
 # 📊 Fundraise Readiness Engine
 
 **Score your startup's fundraise readiness before an investor does.**
@@ -57,30 +59,68 @@ Each finding comes with **fix-it guidance**: why it matters, step-by-step fix in
 
 ## 🏗️ Architecture
 
+```mermaid
+flowchart TD
+    UI["React 19 SPA<br/>Vite · Tailwind · React Query"]
+
+    subgraph API["Spring Boot 4 API · :8080"]
+        SEC["JWT filter<br/>authentication + ownership checks"]
+        CTRL["REST controllers<br/>auth · profile · companies · documents<br/>compliance · admin · Stripe"]
+        SVC["Services<br/>auth · documents · compliance · gap report<br/>PDF export · Stripe · email · admin"]
+        RULES["Rules engine<br/>7 rules · per-rule coverage<br/>weighted category scoring"]
+    end
+
+    PG[("PostgreSQL 16<br/>users · companies · documents<br/>equity events · findings · scores")]
+    LLM["LLM API<br/>report narrative<br/>(deterministic fallback)"]
+    STRIPE["Stripe<br/>checkout + webhooks"]
+    SMTP["SMTP<br/>verification · resets · alerts"]
+
+    UI -->|"HTTPS / JSON"| SEC --> CTRL --> SVC --> RULES
+    SVC --> PG
+    SVC -.-> LLM
+    SVC -.-> STRIPE
+    SVC -.-> SMTP
+
+    subgraph WORKER["Node 20 document worker · standalone"]
+        BULL["BullMQ consumer<br/>queue: document-processing"]
+        EXTRACT["pdf-parse<br/>regex entity extraction"]
+        MONGO[("MongoDB 7<br/>parsed_documents<br/>extracted_entities")]
+        BULL --> EXTRACT --> MONGO
+    end
+
+    REDIS[("Redis 7<br/>BullMQ queue backing")]
+    BULL --- REDIS
+    MONGO -.->|"POST /api/compliance/check<br/>(WORKER_TOKEN)"| SVC
 ```
-┌─────────────┐     ┌──────────────┐     ┌──────────────┐
-│  React App  │────▶│ Spring Boot  │────▶│  PostgreSQL  │
-│  (Dashboard)│     │  (Main API)  │     │  (Structured)│
-└─────────────┘     └──────┬───────┘     └──────────────┘
-                           │
-                     ┌─────▼──────┐     ┌──────────────┐
-                     │   Queue    │────▶│ Node/Express │
-                     │ (BullMQ)   │     │  (Worker)    │
-                     └────────────┘     └──────┬───────┘
-                                               │
-                                         ┌─────▼──────┐
-                                         │  MongoDB   │
-                                         │ (Raw Text) │
-                                         └────────────┘
-```
+
+**What runs where**
+
+| Component | Port | Responsibility |
+|---|---|---|
+| React SPA | 3000 (nginx) / 5173 (dev) | Upload, dashboard, gap report, settings, pricing |
+| Spring Boot API | 8080 | Auth, ownership checks, cap-table parsing, rules, scores, reports |
+| PostgreSQL 16 | 5432 | Structured records: users, companies, equity events, documents, findings, scores |
+| Node worker | 3001 (health) | Consumes `document-processing` jobs, extracts text with `pdf-parse`, writes to MongoDB |
+| MongoDB 7 | 27017 | Raw document text and extracted entities per document |
+| Redis 7 | 6339 → 6379 | BullMQ backing for the worker's queue |
+
+**Upload and check path**
+
+1. The SPA uploads to `/api/documents/upload/:companyId`; the API verifies the caller owns the company.
+2. The file lands on disk under `app.upload.dir/<companyId>/` and a `Document` row is created as `PENDING`.
+3. Cap tables are parsed synchronously (CSV/XLSX) into equity events and share classes in PostgreSQL.
+4. `POST /api/compliance/check/:companyId` runs the rules engine over the stored facts, persists findings, coverage and scores, and returns the result.
+5. The gap report composes the findings into a narrative (LLM when configured, deterministic summary otherwise) and can render a printable PDF.
+
+> **Known gap:** the backend parses cap tables itself and does not publish to BullMQ, so the worker currently has no producer inside this repository. The worker path above describes what the worker does once a job arrives; wiring an enqueue on upload is still open work. Redis is likewise used only by the worker today, not by the Spring application.
 
 ## 🧰 Tech Stack
 
 - **Backend:** Java 17 + Spring Boot 4.0.1 + Spring Security + Spring Data JPA
 - **Frontend:** React 19 + Vite 8 + Tailwind CSS 4 + React Query
 - **Worker:** Node.js 20 + Express + BullMQ + pdf-parse
-- **Database:** PostgreSQL 16 (structured) + MongoDB 7 (unstructured)
-- **Queue:** Redis 7 (BullMQ backing)
+- **Database:** PostgreSQL 16 (structured records) + MongoDB 7 (worker-side raw text and extracted entities)
+- **Queue:** Redis 7 (BullMQ backing for the document worker)
 - **Auth:** JWT (JSON Web Tokens) + email verification + password reset
 - **Payments:** Stripe (checkout sessions, webhooks, subscription management)
 - **API Docs:** OpenAPI/Swagger (springdoc-openapi)

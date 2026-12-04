@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 150" width="620" height="150" role="img" aria-labelledby="ttl dsc">
+  <title id="ttl">Fundraise Ready</title>
+  <desc id="dsc">An animated mark: a compliance report with a rising readiness score inside a rotating stamped seal.</desc>
+
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f2937"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+      <animate attributeName="x1" values="-1;1" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0;2" dur="5s" repeatCount="indefinite"/>
+    </linearGradient>
+    <clipPath id="markClip">
+      <rect x="10" y="25" width="100" height="100" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <!-- mark -->
+  <g>
+    <rect x="10" y="25" width="100" height="100" rx="24" fill="url(#tile)"/>
+    <g clip-path="url(#markClip)">
+      <rect x="10" y="25" width="100" height="100" fill="url(#sheen)" opacity="0.18"/>
+    </g>
+
+    <!-- document sheet -->
+    <path d="M34 44h30l14 14v34a5 5 0 0 1-5 5H34a5 5 0 0 1-5-5V49a5 5 0 0 1 5-5z" fill="#f8fafc" opacity="0.95"/>
+    <path d="M64 44l14 14H69a5 5 0 0 1-5-5z" fill="#cbd5e1"/>
+
+    <!-- rising bars -->
+    <rect x="37" y="70" width="7" height="18" rx="2" fill="url(#bar)">
+      <animate attributeName="height" values="18;24;18" dur="3.6s" begin="0s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="70;64;70" dur="3.6s" begin="0s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="50" y="62" width="7" height="26" rx="2" fill="url(#bar)">
+      <animate attributeName="height" values="26;34;26" dur="3.6s" begin="0.3s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="62;54;62" dur="3.6s" begin="0.3s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="63" y="52" width="7" height="36" rx="2" fill="url(#bar)">
+      <animate attributeName="height" values="36;44;36" dur="3.6s" begin="0.6s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="52;44;52" dur="3.6s" begin="0.6s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- stamped seal -->
+    <g>
+      <circle cx="94" cy="102" r="15" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round">
+        <animateTransform attributeName="transform" type="rotate" from="0 94 102" to="360 94 102" dur="14s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="94" cy="102" r="10.5" fill="#fb923c">
+        <animate attributeName="opacity" values="1;0.55;1" dur="2.8s" repeatCount="indefinite"/>
+      </circle>
+      <path d="M89.5 102.5l3.2 3.2 6-6.4" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- wordmark -->
+  <text x="132" y="82" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="-1" fill="url(#word)">Fundraise<tspan fill="#ea580c">Ready</tspan></text>
+  <text x="134" y="106" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14.5" letter-spacing="2.4" fill="#64748b">COMPLIANCE DIAGNOSTIC</text>
+  <g transform="translate(134 118)">
+    <rect width="34" height="3" rx="1.5" fill="#ea580c">
+      <animate attributeName="width" values="34;150;34" dur="6s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
